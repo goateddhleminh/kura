@@ -1,7 +1,7 @@
 import { generatePassword, type PasswordGeneratorOptions } from "@vaultkey/core";
 import { motion } from "framer-motion";
 import { Check, Copy, RefreshCw } from "lucide-react";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { StrengthMeter } from "../auth/StrengthMeter.js";
 import {
   Button,
@@ -147,16 +147,31 @@ export function PasswordGeneratorPanel({
   const [spinCount, setSpinCount] = useState(0);
   const [copied, setCopied] = useState(false);
 
+  const onOptionsChangeRef = useRef(onOptionsChange);
+  onOptionsChangeRef.current = onOptionsChange;
+
+  const lastSavedOptionsRef = useRef<string>(JSON.stringify(buildOptions()));
+
+  // Persist changed generator options without auto-regenerating or causing callback loops
+  useEffect(() => {
+    const opts = buildOptions();
+    const serialized = JSON.stringify(opts);
+    if (serialized !== lastSavedOptionsRef.current) {
+      lastSavedOptionsRef.current = serialized;
+      onOptionsChangeRef.current?.(opts);
+    }
+  }, [buildOptions]);
+
   const regenerate = useCallback(() => {
     const opts = buildOptions();
-    onOptionsChange?.(opts);
+    const serialized = JSON.stringify(opts);
+    if (serialized !== lastSavedOptionsRef.current) {
+      lastSavedOptionsRef.current = serialized;
+      onOptionsChangeRef.current?.(opts);
+    }
     setGenerated(generatePassword(opts));
     setSpinCount((c) => c + 1);
-  }, [buildOptions, onOptionsChange]);
-
-  useEffect(() => {
-    regenerate();
-  }, [regenerate]);
+  }, [buildOptions]);
 
   const handleCopy = async () => {
     if (onCopyPassword) {
@@ -188,8 +203,8 @@ export function PasswordGeneratorPanel({
       <div className="rounded-xl border border-[var(--vk-border)] bg-[var(--vk-bg-subtle)] p-4 sm:p-5">
         <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
           <motion.code
-            key={generated}
-            initial={{ opacity: 0.45, filter: "blur(3px)" }}
+            key={spinCount}
+            initial={spinCount > 0 ? { opacity: 0.45, filter: "blur(3px)" } : false}
             animate={{ opacity: 1, filter: "blur(0px)" }}
             transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
             data-testid="generated-password"
