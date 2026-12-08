@@ -95,39 +95,41 @@ function VaultKeyDesktopContent({
 
   if (snapshot.authState === "unauthenticated") {
     return (
-      <div className="vk-auth-ground relative flex min-h-screen flex-col items-center justify-center p-4">
+      <div className="vk-auth-ground relative flex h-screen flex-col items-center overflow-y-auto px-4 py-14">
         <AuthShellToolbar
           onThemeChange={(theme) => void controller.updateSettings({ theme })}
           onLocaleChange={(locale) => void controller.updateSettings({ locale })}
         />
-        {authMode === "login" ? (
-          <LoginForm
-            deviceName={platform.deviceName}
-            deviceType="desktop"
-            platformName={platform.platformName}
-            onSwitchToSignup={() => setAuthMode("signup")}
-            handlers={{
-              prelogin: (email) => api.prelogin(email),
-              login: (payload) => api.login(payload),
-              verifyMfa: (payload) => api.verifyMfa(payload),
-              getWebAuthnLoginOptions: (mfaToken) => api.getWebAuthnLoginOptions(mfaToken),
-              onAuthenticated: (auth, vaultKey) => controller.handleAuthenticated(auth, vaultKey),
-            }}
-          />
-        ) : (
-          <SignupForm
-            deviceName={platform.deviceName}
-            deviceType="desktop"
-            platformName={platform.platformName}
-            onSwitchToLogin={() => setAuthMode("login")}
-            onCopySecret={(_label, value) => controller.copySecret(value)}
-            onRegister={async ({ registerRequest, vaultKey }) => {
-              const auth = await controller.registerAndHoldVaultKey(registerRequest, vaultKey);
-              return { email: auth.user.email };
-            }}
-            onComplete={() => controller.finalizeSignupToVault()}
-          />
-        )}
+        <div className="my-auto flex w-full justify-center">
+          {authMode === "login" ? (
+            <LoginForm
+              deviceName={platform.deviceName}
+              deviceType="desktop"
+              platformName={platform.platformName}
+              onSwitchToSignup={() => setAuthMode("signup")}
+              handlers={{
+                prelogin: (email) => controller.prelogin(email),
+                login: (payload) => controller.login(payload),
+                verifyMfa: (payload) => api.verifyMfa(payload),
+                getWebAuthnLoginOptions: (mfaToken) => api.getWebAuthnLoginOptions(mfaToken),
+                onAuthenticated: (auth, vaultKey) => controller.handleAuthenticated(auth, vaultKey),
+              }}
+            />
+          ) : (
+            <SignupForm
+              deviceName={platform.deviceName}
+              deviceType="desktop"
+              platformName={platform.platformName}
+              onSwitchToLogin={() => setAuthMode("login")}
+              onCopySecret={(_label, value) => controller.copySecret(value)}
+              onRegister={async ({ registerRequest, vaultKey }) => {
+                const auth = await controller.registerAndHoldVaultKey(registerRequest, vaultKey);
+                return { email: auth.user.email };
+              }}
+              onComplete={() => controller.finalizeSignupToVault()}
+            />
+          )}
+        </div>
       </div>
     );
   }
@@ -139,21 +141,23 @@ function VaultKeyDesktopContent({
       !snapshot.requiresMasterPassword;
 
     return (
-      <div className="vk-auth-ground relative flex min-h-screen flex-col items-center justify-center p-4">
+      <div className="vk-auth-ground relative flex h-screen flex-col items-center overflow-y-auto px-4 py-14">
         <AuthShellToolbar
           onThemeChange={(theme) => void controller.updateSettings({ theme })}
           onLocaleChange={(locale) => void controller.updateSettings({ locale })}
         />
-        <UnlockScreen
-          email={snapshot.accountMeta.email}
-          keys={snapshot.accountMeta.keys}
-          biometricsAvailable={canBiometricUnlock}
-          onUnlock={(vaultKey) => controller.unlockWithVaultKey(vaultKey)}
-          onBiometricUnlock={
-            canBiometricUnlock ? () => controller.unlockWithBiometrics() : undefined
-          }
-          onSignOut={() => controller.signOut()}
-        />
+        <div className="my-auto flex w-full justify-center">
+          <UnlockScreen
+            email={snapshot.accountMeta.email}
+            keys={snapshot.accountMeta.keys}
+            biometricsAvailable={canBiometricUnlock}
+            onUnlock={(vaultKey) => controller.unlockWithVaultKey(vaultKey)}
+            onBiometricUnlock={
+              canBiometricUnlock ? () => controller.unlockWithBiometrics() : undefined
+            }
+            onSignOut={() => controller.signOut()}
+          />
+        </div>
       </div>
     );
   }

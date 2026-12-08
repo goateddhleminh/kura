@@ -22,7 +22,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src 'self' http://localhost:3001 https:; img-src 'self' data: blob: http://localhost:3001 https:; style-src 'self' 'unsafe-inline'"
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' http://localhost:3001 https:; img-src 'self' data: blob: http://localhost:3001 https:; style-src 'self' 'unsafe-inline'"
     }
   },
   "bundle": {

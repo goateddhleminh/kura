@@ -23,14 +23,18 @@ import {
   type LocalItemRecord,
   type LocalTagRecord,
   type LocalVaultState,
+  type LoginRequest,
+  type LoginResponse,
   type PendingFolderMutation,
   type PendingItemMutation,
   type PendingMutation,
   type PendingTagMutation,
+  type PreloginResponse,
   type RegisterRequest,
   type SyncEntityFolder,
   type SyncEntityItem,
   type SyncEntityTag,
+  type SyncUserKeys,
   type Tag,
   type VaultItem,
 } from "@vaultkey/core";
@@ -71,6 +75,33 @@ export interface DesktopVaultSnapshot {
 
 const METADATA_SETTINGS_KEY = "user_settings";
 const METADATA_CURSOR_PREFIX = "sync_cursor:";
+const METADATA_LOCAL_ACCOUNT_KEY = "local_only_account_v1";
+
+interface LocalOnlyAccountRecord {
+  userId: string;
+  email: string;
+  locale: "en" | "vi";
+  personalVaultId: string;
+  authKeyDigest: string;
+  keys: SyncUserKeys;
+  createdAt: string;
+  updatedAt: string;
+}
+
+async function sha256Hex(input: string): Promise<string> {
+  const bytes = new TextEncoder().encode(input);
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function isServerUnreachableError(err: unknown): boolean {
+  if (err instanceof DesktopApiError) {
+    return err.status === 0;
+  }
+  return err instanceof TypeError || err instanceof Error;
+}
 
 function aadPendingMutation(mutationId: string): string {
   return `vaultkey:pending-mutation:v1:${mutationId}`;
@@ -89,6 +120,7 @@ export class DesktopVaultController {
   private tags: DecryptedTagEntry[] = [];
   private settings: UserSettings = { ...DEFAULT_USER_SETTINGS };
   private isOnline = typeof navigator !== "undefined" ? navigator.onLine : true;
+  private isLocalOnly = false;
   private isSyncing = false;
   private pendingMutationsCount = 0;
   private clipboardStatus: ClipboardStatus = {
@@ -134,9 +166,9 @@ export class DesktopVaultController {
       folders: this.folders,
       tags: this.tags,
       settings: this.settings,
-      isOnline: this.effectiveOnline,
+      isOnline: this.isLocalOnly ? false : this.effectiveOnline,
       isSyncing: this.isSyncing,
-      pendingMutationsCount: this.pendingMutationsCount,
+      pendingMutationsCount: this.isLocalOnly ? 0 : this.pendingMutationsCount,
       clipboardStatus: this.clipboardStatus,
       biometricsAvailable: this.biometricsAvailable,
       biometricsEnabled: this.biometricsEnabled,
@@ -186,11 +218,17 @@ export class DesktopVaultController {
 
     const meta = await this.platform.storage.loadAccountMeta();
     this.accountMeta = meta;
+    const localRecord = await this.platform.storage.loadMetadata<LocalOnlyAccountRecord>(
+      METADATA_LOCAL_ACCOUNT_KEY,
+    );
+    this.isLocalOnly = Boolean(
+      meta && localRecord && localRecord.email.toLowerCase() === meta.email.toLowerCase(),
+    );
 
     await this.refreshHelloPolicyState();
 
     if (meta) {
-      if (this.effectiveOnline) {
+      if (this.effectiveOnline && !this.isLocalOnly) {
         await this.api.tryRefresh();
       }
       this.authState = "locked";
@@ -288,11 +326,136 @@ export class DesktopVaultController {
     this.lastActivityAt = nowMs;
   }
 
+  public async prelogin(email: string): Promise<PreloginResponse> {
+    const normalized = email.trim().toLowerCase();
+    try {
+      return await this.api.prelogin(normalized);
+    } catch (err) {
+      if (!isServerUnreachableError(err)) throw err;
+      const localRecord = await this.platform.storage.loadMetadata<LocalOnlyAccountRecord>(
+        METADATA_LOCAL_ACCOUNT_KEY,
+      );
+      if (localRecord && localRecord.email.toLowerCase() === normalized) {
+        return {
+          kdfAlgorithm: localRecord.keys.kdfAlgorithm,
+          kdfMemoryKiB: localRecord.keys.kdfMemoryKiB,
+          kdfIterations: localRecord.keys.kdfIterations,
+          kdfParallelism: localRecord.keys.kdfParallelism,
+          salt: localRecord.keys.salt,
+        };
+      }
+      throw new Error(
+        "No sync server reachable and no local vault found for this email. Create a new local account or start your sync server.",
+      );
+    }
+  }
+
+  public async login(payload: LoginRequest): Promise<LoginResponse> {
+    const normalized = payload.email.trim().toLowerCase();
+    try {
+      const res = await this.api.login(payload);
+      this.isLocalOnly = false;
+      return res;
+    } catch (err) {
+      if (!isServerUnreachableError(err)) throw err;
+      const localRecord = await this.platform.storage.loadMetadata<LocalOnlyAccountRecord>(
+        METADATA_LOCAL_ACCOUNT_KEY,
+      );
+      if (!localRecord || localRecord.email.toLowerCase() !== normalized) {
+        throw new Error("Incorrect master password or account not found locally.");
+      }
+      const candidateDigest = await sha256Hex(payload.authKey);
+      if (candidateDigest !== localRecord.authKeyDigest) {
+        throw new Error("Incorrect master password or recovery key.");
+      }
+      this.isLocalOnly = true;
+      const nowIso = new Date().toISOString();
+      return {
+        status: "authenticated",
+        user: {
+          id: localRecord.userId,
+          email: localRecord.email,
+          locale: localRecord.locale,
+        },
+        personalVaultId: localRecord.personalVaultId,
+        keys: localRecord.keys,
+        session: {
+          id: globalThis.crypto.randomUUID(),
+          deviceName: payload.device?.deviceName ?? this.platform.deviceName,
+          deviceType: "desktop",
+          platform: payload.device?.platform ?? this.platform.platformName,
+          lastActiveAt: nowIso,
+          createdAt: localRecord.createdAt,
+          current: true,
+        },
+        accessToken: "local-offline-session",
+      };
+    }
+  }
+
   public async registerAndHoldVaultKey(
     registerRequest: RegisterRequest,
     vaultKey: Uint8Array,
   ): Promise<AuthSuccessResponse> {
-    const auth = await this.api.register(registerRequest);
+    let auth: AuthSuccessResponse;
+    let localMode = false;
+
+    try {
+      auth = await this.api.register(registerRequest);
+    } catch (err) {
+      if (!isServerUnreachableError(err)) {
+        throw err;
+      }
+      // Standalone Windows mode: create a zero-knowledge local SQLite vault with zero server required
+      localMode = true;
+      const nowIso = new Date().toISOString();
+      const localUserId = globalThis.crypto.randomUUID();
+      const keys: SyncUserKeys = {
+        kdfAlgorithm: registerRequest.kdfParams.algorithm,
+        kdfMemoryKiB: registerRequest.kdfParams.memoryKiB,
+        kdfIterations: registerRequest.kdfParams.iterations,
+        kdfParallelism: registerRequest.kdfParams.parallelism,
+        salt: registerRequest.salt,
+        wrappedVaultKey: registerRequest.wrappedVaultKey,
+        wrappedVaultKeyByRecovery: registerRequest.wrappedVaultKeyByRecovery ?? null,
+        publicKey: registerRequest.publicKey,
+        wrappedPrivateKey: registerRequest.wrappedPrivateKey,
+        keyVersion: 1,
+      };
+      const localRecord: LocalOnlyAccountRecord = {
+        userId: localUserId,
+        email: registerRequest.email.trim().toLowerCase(),
+        locale: registerRequest.locale === "vi" ? "vi" : "en",
+        personalVaultId: registerRequest.personalVault.id,
+        authKeyDigest: await sha256Hex(registerRequest.authKey),
+        keys,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      await this.platform.storage.saveMetadata(METADATA_LOCAL_ACCOUNT_KEY, localRecord);
+      auth = {
+        status: "authenticated",
+        user: {
+          id: localRecord.userId,
+          email: localRecord.email,
+          locale: localRecord.locale,
+        },
+        personalVaultId: localRecord.personalVaultId,
+        keys,
+        session: {
+          id: globalThis.crypto.randomUUID(),
+          deviceName: registerRequest.device?.deviceName ?? this.platform.deviceName,
+          deviceType: "desktop",
+          platform: registerRequest.device?.platform ?? this.platform.platformName,
+          lastActiveAt: nowIso,
+          createdAt: nowIso,
+          current: true,
+        },
+        accessToken: "local-offline-session",
+      };
+    }
+
+    this.isLocalOnly = localMode;
     const meta: CachedUserAccountMeta = {
       userId: auth.user.id,
       email: auth.user.email,
@@ -436,7 +599,9 @@ export class DesktopVaultController {
     this.pendingMutationsCount = 0;
     this.platform.favicon.revokeAll();
     await this.platform.clipboard.clearIfUnchanged();
-    await this.platform.storage.clearAll();
+    if (!this.isLocalOnly) {
+      await this.platform.storage.clearAll();
+    }
     await this.refreshHelloPolicyState();
     this.authState = "unauthenticated";
     this.emit();
@@ -461,7 +626,37 @@ export class DesktopVaultController {
   public async changeMasterPassword(
     payload: ChangePasswordRequest,
   ): Promise<{ keyVersion: number }> {
-    const res = await this.api.changePassword(payload);
+    let res: { keyVersion: number };
+    if (this.isLocalOnly) {
+      const localRecord = await this.platform.storage.loadMetadata<LocalOnlyAccountRecord>(
+        METADATA_LOCAL_ACCOUNT_KEY,
+      );
+      if (!localRecord) throw new Error("Local account metadata missing.");
+      const oldDigest = await sha256Hex(payload.oldAuthKey);
+      if (oldDigest !== localRecord.authKeyDigest) {
+        throw new Error("Current master password is incorrect.");
+      }
+      const nextKeyVersion = localRecord.keys.keyVersion + 1;
+      const nextKeys: SyncUserKeys = {
+        ...localRecord.keys,
+        kdfAlgorithm: payload.newKdfParams.algorithm,
+        kdfMemoryKiB: payload.newKdfParams.memoryKiB,
+        kdfIterations: payload.newKdfParams.iterations,
+        kdfParallelism: payload.newKdfParams.parallelism,
+        salt: payload.newSalt,
+        wrappedVaultKey: payload.newWrappedVaultKey,
+        keyVersion: nextKeyVersion,
+      };
+      await this.platform.storage.saveMetadata(METADATA_LOCAL_ACCOUNT_KEY, {
+        ...localRecord,
+        authKeyDigest: await sha256Hex(payload.newAuthKey),
+        keys: nextKeys,
+        updatedAt: new Date().toISOString(),
+      });
+      res = { keyVersion: nextKeyVersion };
+    } else {
+      res = await this.api.changePassword(payload);
+    }
     if (this.accountMeta) {
       this.accountMeta = {
         ...this.accountMeta,
@@ -484,6 +679,21 @@ export class DesktopVaultController {
   }
 
   public async deleteAccount(payload: DeleteAccountRequest): Promise<void> {
+    if (this.isLocalOnly) {
+      const localRecord = await this.platform.storage.loadMetadata<LocalOnlyAccountRecord>(
+        METADATA_LOCAL_ACCOUNT_KEY,
+      );
+      if (localRecord) {
+        const digest = await sha256Hex(payload.authKey);
+        if (digest !== localRecord.authKeyDigest) {
+          throw new Error("Incorrect master password.");
+        }
+      }
+      this.isLocalOnly = false;
+      await this.platform.storage.clearAll();
+      await this.signOut();
+      return;
+    }
     await this.api.deleteAccount(payload);
     await this.signOut();
   }
@@ -905,11 +1115,13 @@ export class DesktopVaultController {
         return;
       }
 
-      await this.platform.storage.savePendingMutation(encryptedMut);
-      this.pendingMutationsCount += 1;
+      if (!this.isLocalOnly) {
+        await this.platform.storage.savePendingMutation(encryptedMut);
+        this.pendingMutationsCount += 1;
+      }
       this.emit();
 
-      if (this.effectiveOnline && this.api.getAccessToken()) {
+      if (!this.isLocalOnly && this.effectiveOnline && this.api.getAccessToken()) {
         await this.syncNow();
       }
     } finally {
@@ -1032,12 +1244,14 @@ export class DesktopVaultController {
       localFolder: folder,
       queuedAt: nowIso,
     };
-    await this.platform.storage.savePendingMutation(
-      await this.encryptPendingMutation(vaultId, mut, this.vaultKey),
-    );
-    this.pendingMutationsCount += 1;
+    if (!this.isLocalOnly) {
+      await this.platform.storage.savePendingMutation(
+        await this.encryptPendingMutation(vaultId, mut, this.vaultKey),
+      );
+      this.pendingMutationsCount += 1;
+    }
     this.emit();
-    if (this.effectiveOnline && this.api.getAccessToken()) {
+    if (!this.isLocalOnly && this.effectiveOnline && this.api.getAccessToken()) {
       await this.syncNow();
     }
   }
@@ -1073,12 +1287,14 @@ export class DesktopVaultController {
       localFolder: updated,
       queuedAt: nowIso,
     };
-    await this.platform.storage.savePendingMutation(
-      await this.encryptPendingMutation(vaultId, mut, this.vaultKey),
-    );
-    this.pendingMutationsCount += 1;
+    if (!this.isLocalOnly) {
+      await this.platform.storage.savePendingMutation(
+        await this.encryptPendingMutation(vaultId, mut, this.vaultKey),
+      );
+      this.pendingMutationsCount += 1;
+    }
     this.emit();
-    if (this.effectiveOnline && this.api.getAccessToken()) {
+    if (!this.isLocalOnly && this.effectiveOnline && this.api.getAccessToken()) {
       await this.syncNow();
     }
   }
@@ -1100,12 +1316,14 @@ export class DesktopVaultController {
       permanent: true,
       queuedAt: nowIso,
     };
-    await this.platform.storage.savePendingMutation(
-      await this.encryptPendingMutation(vaultId, mut, this.vaultKey),
-    );
-    this.pendingMutationsCount += 1;
+    if (!this.isLocalOnly) {
+      await this.platform.storage.savePendingMutation(
+        await this.encryptPendingMutation(vaultId, mut, this.vaultKey),
+      );
+      this.pendingMutationsCount += 1;
+    }
     this.emit();
-    if (this.effectiveOnline && this.api.getAccessToken()) {
+    if (!this.isLocalOnly && this.effectiveOnline && this.api.getAccessToken()) {
       await this.syncNow();
     }
   }
@@ -1143,12 +1361,14 @@ export class DesktopVaultController {
       localTag: tag,
       queuedAt: nowIso,
     };
-    await this.platform.storage.savePendingMutation(
-      await this.encryptPendingMutation(vaultId, mut, this.vaultKey),
-    );
-    this.pendingMutationsCount += 1;
+    if (!this.isLocalOnly) {
+      await this.platform.storage.savePendingMutation(
+        await this.encryptPendingMutation(vaultId, mut, this.vaultKey),
+      );
+      this.pendingMutationsCount += 1;
+    }
     this.emit();
-    if (this.effectiveOnline && this.api.getAccessToken()) {
+    if (!this.isLocalOnly && this.effectiveOnline && this.api.getAccessToken()) {
       await this.syncNow();
     }
   }
@@ -1263,7 +1483,7 @@ export class DesktopVaultController {
         itemMap.set(it.id, { item: it, revision: 1, syncSeq: 0, deletedAt: null });
       }
 
-      if (this.effectiveOnline && this.api.getAccessToken()) {
+      if (!this.isLocalOnly && this.effectiveOnline && this.api.getAccessToken()) {
         const BATCH_SIZE = 500;
         if (encryptedItems.length === 0) {
           if (encryptedFolders.length > 0 || encryptedTags.length > 0) {
@@ -1330,17 +1550,19 @@ export class DesktopVaultController {
           })),
         ];
 
-        for (const mut of pendingMutations) {
-          assertUnlocked();
-          await this.platform.storage.savePendingMutation(
-            await this.encryptPendingMutation(vaultId, mut, workingKey),
-          );
+        if (!this.isLocalOnly) {
+          for (const mut of pendingMutations) {
+            assertUnlocked();
+            await this.platform.storage.savePendingMutation(
+              await this.encryptPendingMutation(vaultId, mut, workingKey),
+            );
+          }
+          this.pendingMutationsCount += pendingMutations.length;
         }
         assertUnlocked();
         this.folders = Array.from(folderMap.values());
         this.tags = Array.from(tagMap.values());
         this.items = Array.from(itemMap.values());
-        this.pendingMutationsCount += pendingMutations.length;
         this.emit();
       }
 
@@ -1355,6 +1577,9 @@ export class DesktopVaultController {
   }
 
   public async syncNow(): Promise<void> {
+    if (this.isLocalOnly) {
+      return;
+    }
     if (this.syncInFlight) {
       this.syncQueuedAfterCurrent = true;
       return this.syncInFlight;
