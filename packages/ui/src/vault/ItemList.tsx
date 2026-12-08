@@ -1,6 +1,7 @@
+import { LayoutGroup, motion } from "framer-motion";
 import { AlertTriangle, ArrowUpDown, Plus, Search, Star } from "lucide-react";
 import React from "react";
-import { Badge, Button, Input, Select } from "../components/index.js";
+import { Badge, Button, Input, Select, SPRING_CRISP } from "../components/index.js";
 import { cn } from "../components/cn.js";
 import { useTranslation } from "../i18n/I18nProvider.js";
 import type { FaviconAdapter } from "../platform/types.js";
@@ -112,54 +113,64 @@ export function ItemList({
         </div>
       </div>
 
-      <div className="flex-1 space-y-0.5 overflow-y-auto p-2">
-        {items.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center p-6 text-center">
-            <p className="text-sm font-medium text-[var(--vk-fg)]">{t("vault.noItemsTitle")}</p>
-            <p className="mt-1 text-xs text-[var(--vk-fg-muted)]">{t("vault.noItemsSubtitle")}</p>
-          </div>
-        ) : (
-          items.map((entry) => {
-            const selected = entry.item.id === selectedItemId;
-            const isConflict = Boolean(entry.item.conflictOf);
-            return (
-              <button
-                key={entry.item.id}
-                type="button"
-                data-testid={`vault-item-${entry.item.id}`}
-                onClick={() => onSelectItem(entry.item.id)}
-                className={cn(
-                  "flex w-full items-center gap-3 rounded-lg border px-2.5 py-2.5 text-left transition-colors duration-150 cursor-pointer",
-                  selected
-                    ? "border-[var(--vk-selected-border)] bg-[var(--vk-selected-bg)] shadow-[var(--vk-shadow-sm)]"
-                    : "border-transparent hover:bg-[var(--vk-bg-elevated)]/80",
-                )}
-              >
-                <ItemIcon item={entry.item} faviconAdapter={faviconAdapter} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="truncate text-[13.5px] font-medium text-[var(--vk-fg)]">
-                      {entry.item.name}
-                    </span>
-                    {entry.item.favorite ? (
-                      <Star className="h-3 w-3 shrink-0 fill-amber-400 text-amber-500" />
-                    ) : null}
-                    {isConflict ? (
-                      <Badge variant="warning" className="px-1.5 py-0 text-[10px]">
-                        <AlertTriangle className="h-2.5 w-2.5" />
-                        Conflict
-                      </Badge>
-                    ) : null}
+      <LayoutGroup id="vk-item-list">
+        <div className="flex-1 space-y-0.5 overflow-y-auto p-2">
+          {items.length === 0 ? (
+            <div className="flex h-full flex-col items-center justify-center p-6 text-center">
+              <p className="text-sm font-medium text-[var(--vk-fg)]">{t("vault.noItemsTitle")}</p>
+              <p className="mt-1 text-xs text-[var(--vk-fg-muted)]">{t("vault.noItemsSubtitle")}</p>
+            </div>
+          ) : (
+            items.map((entry) => {
+              const selected = entry.item.id === selectedItemId;
+              const isConflict = Boolean(entry.item.conflictOf);
+              return (
+                <button
+                  key={entry.item.id}
+                  type="button"
+                  data-testid={`vault-item-${entry.item.id}`}
+                  onClick={() => onSelectItem(entry.item.id)}
+                  className={cn(
+                    "relative flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left transition-[background-color,transform] duration-150 active:scale-[0.985] cursor-pointer",
+                    !selected && "hover:bg-[var(--vk-bg-elevated)]/80",
+                  )}
+                >
+                  {selected ? (
+                    <motion.span
+                      layoutId="vk-item-selected"
+                      transition={SPRING_CRISP}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-lg border border-[var(--vk-selected-border)] bg-[var(--vk-selected-bg)] shadow-[var(--vk-shadow-sm)]"
+                    />
+                  ) : null}
+                  <div className="relative z-10">
+                    <ItemIcon item={entry.item} faviconAdapter={faviconAdapter} />
                   </div>
-                  <p className="mt-0.5 truncate text-xs text-[var(--vk-fg-muted)]">
-                    {getSecondarySubtitle(entry) || t(`vault.itemTypes.${entry.item.type}`)}
-                  </p>
-                </div>
-              </button>
-            );
-          })
-        )}
-      </div>
+                  <div className="relative z-10 min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate text-[13.5px] font-medium text-[var(--vk-fg)]">
+                        {entry.item.name}
+                      </span>
+                      {entry.item.favorite ? (
+                        <Star className="h-3 w-3 shrink-0 fill-amber-400 text-amber-500" />
+                      ) : null}
+                      {isConflict ? (
+                        <Badge variant="warning" className="px-1.5 py-0 text-[10px]">
+                          <AlertTriangle className="h-2.5 w-2.5" />
+                          Conflict
+                        </Badge>
+                      ) : null}
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-[var(--vk-fg-muted)]">
+                      {getSecondarySubtitle(entry) || t(`vault.itemTypes.${entry.item.type}`)}
+                    </p>
+                  </div>
+                </button>
+              );
+            })
+          )}
+        </div>
+      </LayoutGroup>
     </div>
   );
 }

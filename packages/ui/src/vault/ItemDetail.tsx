@@ -1,19 +1,25 @@
 import type { LoginItem, VaultItem } from "@vaultkey/core";
+import { AnimatePresence, motion } from "framer-motion";
 import {
-  Copy,
   Edit3,
   ExternalLink,
   Eye,
   EyeOff,
   Folder as FolderIcon,
   RotateCcw,
-  ShieldCheck,
   Star,
   Tag as TagIcon,
   Trash2,
 } from "lucide-react";
 import React, { useState } from "react";
-import { Badge, Button } from "../components/index.js";
+import {
+  Badge,
+  Button,
+  EASE_OUT_EXPO,
+  MorphCopyButton,
+  SPRING_TACTILE,
+  VaultTumblerEmblem,
+} from "../components/index.js";
 import { useTranslation } from "../i18n/I18nProvider.js";
 import type { ClipboardStatus, FaviconAdapter } from "../platform/types.js";
 import { ConflictBanner } from "./ConflictBanner.js";
@@ -95,7 +101,7 @@ function FieldRow({
   if (!value) return null;
 
   return (
-    <div className="grid grid-cols-1 items-start gap-2 border-b border-[var(--vk-border)] py-3.5 sm:grid-cols-[124px_1fr_auto] sm:items-center sm:gap-3.5">
+    <div className="group grid grid-cols-1 items-start gap-2 border-b border-[var(--vk-border)] py-3.5 transition-colors duration-150 sm:grid-cols-[124px_1fr_auto] sm:items-center sm:gap-3.5">
       <div className="text-xs font-medium text-[var(--vk-fg-subtle)]">{label}</div>
 
       <div className="min-w-0">
@@ -104,13 +110,30 @@ function FieldRow({
             {value}
           </div>
         ) : secret ? (
-          revealed ? (
-            <SecretCharacters value={value} />
-          ) : (
-            <span className="vk-mono text-sm tracking-[0.18em] text-[var(--vk-fg-muted)]">
-              {"•".repeat(Math.min(16, Math.max(8, value.length)))}
-            </span>
-          )
+          <AnimatePresence mode="wait" initial={false}>
+            {revealed ? (
+              <motion.div
+                key="revealed"
+                initial={{ opacity: 0, filter: "blur(5px)", scale: 0.985 }}
+                animate={{ opacity: 1, filter: "blur(0px)", scale: 1 }}
+                exit={{ opacity: 0, filter: "blur(4px)", scale: 0.99 }}
+                transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
+              >
+                <SecretCharacters value={value} />
+              </motion.div>
+            ) : (
+              <motion.span
+                key="masked"
+                initial={{ opacity: 0, filter: "blur(4px)" }}
+                animate={{ opacity: 1, filter: "blur(0px)" }}
+                exit={{ opacity: 0, filter: "blur(4px)" }}
+                transition={{ duration: 0.14, ease: EASE_OUT_EXPO }}
+                className="vk-mono inline-block text-sm tracking-[0.18em] text-[var(--vk-fg-muted)]"
+              >
+                {"•".repeat(Math.min(16, Math.max(8, value.length)))}
+              </motion.span>
+            )}
+          </AnimatePresence>
         ) : (
           <div className="break-all text-[13.5px] text-[var(--vk-fg)]">{value}</div>
         )}
@@ -136,22 +159,13 @@ function FieldRow({
             rel="noopener noreferrer"
             aria-label={t("vault.openUrl")}
             title={t("vault.openUrl")}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--vk-fg-muted)] transition-colors duration-150 hover:bg-[var(--vk-surface-hover)] hover:text-[var(--vk-fg)]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--vk-fg-muted)] transition-[color,background-color,transform] duration-150 hover:bg-[var(--vk-surface-hover)] hover:text-[var(--vk-fg)] active:scale-[0.95]"
           >
             <ExternalLink className="h-4 w-4" />
           </a>
         ) : null}
         {onCopy ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            aria-label={`${t("app.copy")} ${label}`}
-            onClick={onCopy}
-          >
-            <Copy className="h-4 w-4" />
-          </Button>
+          <MorphCopyButton onCopy={onCopy} ariaLabel={`${t("app.copy")} ${label}`} />
         ) : null}
       </div>
     </div>
@@ -180,10 +194,15 @@ export function ItemDetail({
 
   if (!entry) {
     return (
-      <div className="flex h-full items-center justify-center p-8 text-center">
+      <motion.div
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+        className="flex h-full items-center justify-center p-8 text-center"
+      >
         <div className="max-w-sm space-y-4">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--vk-border)] bg-[var(--vk-bg-subtle)] text-[var(--vk-fg-subtle)]">
-            <ShieldCheck className="h-5 w-5" />
+          <div className="mx-auto flex justify-center">
+            <VaultTumblerEmblem size={46} />
           </div>
           <div className="space-y-1">
             <p className="text-sm font-medium text-[var(--vk-fg)]">{t("vault.selectItemPrompt")}</p>
@@ -209,7 +228,7 @@ export function ItemDetail({
             </span>
           </div>
         </div>
-      </div>
+      </motion.div>
     );
   }
 
@@ -226,7 +245,12 @@ export function ItemDetail({
     : undefined;
 
   return (
-    <div className="h-full overflow-y-auto px-5 py-6 lg:px-9">
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
+      className="h-full overflow-y-auto px-5 py-6 lg:px-9"
+    >
       <div className="mx-auto max-w-2xl">
         {entry.deletedAt ? (
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--vk-danger)]/35 bg-[var(--vk-danger-soft)] p-4">
@@ -301,13 +325,22 @@ export function ItemDetail({
           </div>
 
           <div className="flex items-center gap-1.5">
-            {clipboardStatus.active ? (
-              <Badge variant="accent" data-testid="clipboard-countdown">
-                {t("vault.clipboardCountdown", {
-                  seconds: clipboardStatus.remainingSeconds,
-                })}
-              </Badge>
-            ) : null}
+            <AnimatePresence>
+              {clipboardStatus.active ? (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.92 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.92 }}
+                  transition={SPRING_TACTILE}
+                >
+                  <Badge variant="accent" data-testid="clipboard-countdown">
+                    {t("vault.clipboardCountdown", {
+                      seconds: clipboardStatus.remainingSeconds,
+                    })}
+                  </Badge>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
             <Button
               type="button"
               variant="ghost"
@@ -315,9 +348,17 @@ export function ItemDetail({
               aria-label={t("vault.favoriteToggle")}
               onClick={() => void onToggleFavorite(entry)}
             >
-              <Star
-                className={item.favorite ? "h-4 w-4 fill-amber-400 text-amber-500" : "h-4 w-4"}
-              />
+              <motion.span
+                key={String(item.favorite)}
+                initial={{ scale: item.favorite ? 0.7 : 0.95 }}
+                animate={{ scale: 1 }}
+                transition={SPRING_TACTILE}
+                className="inline-flex"
+              >
+                <Star
+                  className={item.favorite ? "h-4 w-4 fill-amber-400 text-amber-500" : "h-4 w-4"}
+                />
+              </motion.span>
             </Button>
             {!entry.deletedAt ? (
               <>
@@ -339,7 +380,7 @@ export function ItemDetail({
           </div>
         </div>
 
-        {/* Flat Hairline-Ruled Secret Ledger (no nested cards) */}
+        {/* Flat Hairline-Ruled Secret Ledger */}
         <div className="mt-2">
           {item.type === "login" ? (
             <>
@@ -581,6 +622,6 @@ export function ItemDetail({
           <span className="font-medium text-[var(--vk-fg-muted)]">Rev {entry.revision}</span>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }

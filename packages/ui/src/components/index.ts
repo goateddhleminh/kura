@@ -7,3 +7,4 @@ export * from "./Switch.js";
 export * from "./Tabs.js";
 export * from "./Select.js";
 export * from "./Toast.js";
+export * from "./Motion.js";

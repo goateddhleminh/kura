@@ -1,4 +1,5 @@
 import type { ItemType } from "@vaultkey/core";
+import { LayoutGroup, motion } from "framer-motion";
 import {
   Edit2,
   Folder as FolderIcon,
@@ -10,7 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import React, { useState } from "react";
-import { Button, Input } from "../components/index.js";
+import { Button, Input, SPRING_CRISP } from "../components/index.js";
 import { cn } from "../components/cn.js";
 import { useTranslation } from "../i18n/I18nProvider.js";
 import { TypeGlyph } from "./ItemIcon.js";
@@ -34,6 +35,52 @@ export interface SidebarProps {
   onRenameFolder: (folderId: string, name: string) => Promise<void>;
   onDeleteFolder: (folderId: string) => Promise<void>;
   onCreateTag: (name: string) => Promise<void>;
+}
+
+function SidebarRow({
+  active,
+  onClick,
+  icon,
+  label,
+  count,
+  className,
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: React.ReactNode;
+  label: string;
+  count: number;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "relative flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[13px] transition-[color,transform] duration-150 active:scale-[0.985] cursor-pointer",
+        active
+          ? "font-semibold text-[var(--vk-fg)]"
+          : "font-medium text-[var(--vk-fg-muted)] hover:bg-[var(--vk-surface-hover)] hover:text-[var(--vk-fg)]",
+        className,
+      )}
+    >
+      {active ? (
+        <motion.span
+          layoutId="vk-sidebar-active"
+          transition={SPRING_CRISP}
+          className="absolute inset-0 rounded-lg bg-[var(--vk-surface-active)]"
+          aria-hidden="true"
+        />
+      ) : null}
+      <span className="relative z-10 flex items-center gap-2.5 truncate">
+        {icon}
+        <span className="truncate">{label}</span>
+      </span>
+      <span className="relative z-10 vk-tabular text-[11px] text-[var(--vk-fg-subtle)]">
+        {count}
+      </span>
+    </button>
+  );
 }
 
 export function Sidebar({
@@ -77,14 +124,6 @@ export function Sidebar({
     return true;
   };
 
-  const navBtnClass = (active: boolean) =>
-    cn(
-      "flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[13px] transition-colors duration-150 cursor-pointer",
-      active
-        ? "bg-[var(--vk-surface-active)] text-[var(--vk-fg)] font-semibold"
-        : "text-[var(--vk-fg-muted)] font-medium hover:bg-[var(--vk-surface-hover)] hover:text-[var(--vk-fg)]",
-    );
-
   const handleAddFolder = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = newFolderName.trim();
@@ -114,226 +153,192 @@ export function Sidebar({
 
   return (
     <aside className="flex h-full flex-col justify-between overflow-hidden">
-      <div className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-        <div className="space-y-0.5">
-          <button
-            type="button"
-            className={navBtnClass(isSelected({ kind: "all" }))}
-            onClick={() => onSelectFilter({ kind: "all" })}
-          >
-            <span className="flex items-center gap-2.5">
-              <Layers className="h-4 w-4 text-[var(--vk-fg-subtle)]" />
-              {t("vault.allItems")}
-            </span>
-            <span className="vk-tabular text-[11px] text-[var(--vk-fg-subtle)]">
-              {activeItems.length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            className={navBtnClass(isSelected({ kind: "favorites" }))}
-            onClick={() => onSelectFilter({ kind: "favorites" })}
-          >
-            <span className="flex items-center gap-2.5">
-              <Star className="h-4 w-4 text-[var(--vk-fg-subtle)]" />
-              {t("vault.favorites")}
-            </span>
-            <span className="vk-tabular text-[11px] text-[var(--vk-fg-subtle)]">
-              {activeItems.filter((e) => e.item.favorite).length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            className={navBtnClass(isSelected({ kind: "trash" }))}
-            onClick={() => onSelectFilter({ kind: "trash" })}
-          >
-            <span className="flex items-center gap-2.5">
-              <Trash2 className="h-4 w-4 text-[var(--vk-fg-subtle)]" />
-              {t("vault.trash")}
-            </span>
-            <span className="vk-tabular text-[11px] text-[var(--vk-fg-subtle)]">
-              {trashedItems.length}
-            </span>
-          </button>
-        </div>
-
-        <div>
-          <div className="mb-1.5 px-2.5 text-xs font-medium text-[var(--vk-fg-subtle)]">
-            {t("vault.types")}
-          </div>
+      <LayoutGroup id="vk-sidebar-nav">
+        <div className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
           <div className="space-y-0.5">
-            {ITEM_TYPES.map((itemType) => (
+            <SidebarRow
+              active={isSelected({ kind: "all" })}
+              onClick={() => onSelectFilter({ kind: "all" })}
+              icon={<Layers className="h-4 w-4 text-[var(--vk-fg-subtle)]" />}
+              label={t("vault.allItems")}
+              count={activeItems.length}
+            />
+            <SidebarRow
+              active={isSelected({ kind: "favorites" })}
+              onClick={() => onSelectFilter({ kind: "favorites" })}
+              icon={<Star className="h-4 w-4 text-[var(--vk-fg-subtle)]" />}
+              label={t("vault.favorites")}
+              count={activeItems.filter((e) => e.item.favorite).length}
+            />
+            <SidebarRow
+              active={isSelected({ kind: "trash" })}
+              onClick={() => onSelectFilter({ kind: "trash" })}
+              icon={<Trash2 className="h-4 w-4 text-[var(--vk-fg-subtle)]" />}
+              label={t("vault.trash")}
+              count={trashedItems.length}
+            />
+          </div>
+
+          <div>
+            <div className="mb-1.5 px-2.5 text-xs font-medium text-[var(--vk-fg-subtle)]">
+              {t("vault.types")}
+            </div>
+            <div className="space-y-0.5">
+              {ITEM_TYPES.map((itemType) => (
+                <SidebarRow
+                  key={itemType}
+                  active={isSelected({ kind: "type", itemType })}
+                  onClick={() => onSelectFilter({ kind: "type", itemType })}
+                  icon={
+                    <TypeGlyph type={itemType} className="h-3.5 w-3.5 text-[var(--vk-fg-subtle)]" />
+                  }
+                  label={t(`vault.itemTypes.${itemType}`)}
+                  count={countByType(itemType)}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-1.5 flex items-center justify-between px-2.5">
+              <span className="text-xs font-medium text-[var(--vk-fg-subtle)]">
+                {t("vault.folders")}
+              </span>
               <button
-                key={itemType}
                 type="button"
-                className={navBtnClass(isSelected({ kind: "type", itemType }))}
-                onClick={() => onSelectFilter({ kind: "type", itemType })}
+                onClick={() => setNewFolderOpen((v) => !v)}
+                title={t("vault.newFolder")}
+                aria-label={t("vault.newFolder")}
+                className="rounded-md p-1 text-[var(--vk-fg-subtle)] transition-colors duration-150 hover:bg-[var(--vk-surface-hover)] hover:text-[var(--vk-fg)] cursor-pointer"
               >
-                <span className="flex items-center gap-2.5">
-                  <TypeGlyph type={itemType} className="h-3.5 w-3.5 text-[var(--vk-fg-subtle)]" />
-                  {t(`vault.itemTypes.${itemType}`)}
-                </span>
-                <span className="vk-tabular text-[11px] text-[var(--vk-fg-subtle)]">
-                  {countByType(itemType)}
-                </span>
+                <FolderPlus className="h-3.5 w-3.5" />
               </button>
-            ))}
-          </div>
-        </div>
+            </div>
 
-        <div>
-          <div className="mb-1.5 flex items-center justify-between px-2.5">
-            <span className="text-xs font-medium text-[var(--vk-fg-subtle)]">
-              {t("vault.folders")}
-            </span>
-            <button
-              type="button"
-              onClick={() => setNewFolderOpen((v) => !v)}
-              title={t("vault.newFolder")}
-              aria-label={t("vault.newFolder")}
-              className="rounded-md p-1 text-[var(--vk-fg-subtle)] transition-colors duration-150 hover:bg-[var(--vk-surface-hover)] hover:text-[var(--vk-fg)] cursor-pointer"
-            >
-              <FolderPlus className="h-3.5 w-3.5" />
-            </button>
-          </div>
+            {newFolderOpen ? (
+              <form onSubmit={(e) => void handleAddFolder(e)} className="mb-2 flex gap-1.5 px-1">
+                <Input
+                  autoFocus
+                  value={newFolderName}
+                  onChange={(e) => setNewFolderName(e.target.value)}
+                  placeholder={t("vault.folderNamePlaceholder")}
+                  className="h-8 text-xs"
+                />
+                <Button type="submit" size="sm" className="h-8 px-2.5">
+                  {t("app.create")}
+                </Button>
+              </form>
+            ) : null}
 
-          {newFolderOpen ? (
-            <form onSubmit={(e) => void handleAddFolder(e)} className="mb-2 flex gap-1.5 px-1">
-              <Input
-                autoFocus
-                value={newFolderName}
-                onChange={(e) => setNewFolderName(e.target.value)}
-                placeholder={t("vault.folderNamePlaceholder")}
-                className="h-8 text-xs"
-              />
-              <Button type="submit" size="sm" className="h-8 px-2.5">
-                {t("app.create")}
-              </Button>
-            </form>
-          ) : null}
-
-          <div className="space-y-0.5">
-            {activeFolders.map((entry) => {
-              const folderCount = activeItems.filter(
-                (i) => i.item.folderId === entry.folder.id,
-              ).length;
-              if (editingFolderId === entry.folder.id) {
+            <div className="space-y-0.5">
+              {activeFolders.map((entry) => {
+                const folderCount = activeItems.filter(
+                  (i) => i.item.folderId === entry.folder.id,
+                ).length;
+                if (editingFolderId === entry.folder.id) {
+                  return (
+                    <form
+                      key={entry.folder.id}
+                      onSubmit={(e) => void handleRenameFolderSubmit(e, entry.folder.id)}
+                      className="flex gap-1 px-1 py-0.5"
+                    >
+                      <Input
+                        autoFocus
+                        value={editingFolderName}
+                        onChange={(e) => setEditingFolderName(e.target.value)}
+                        className="h-7 text-xs"
+                      />
+                      <Button type="submit" size="sm" className="h-7 px-2">
+                        {t("app.save")}
+                      </Button>
+                    </form>
+                  );
+                }
                 return (
-                  <form
-                    key={entry.folder.id}
-                    onSubmit={(e) => void handleRenameFolderSubmit(e, entry.folder.id)}
-                    className="flex gap-1 px-1 py-0.5"
-                  >
-                    <Input
-                      autoFocus
-                      value={editingFolderName}
-                      onChange={(e) => setEditingFolderName(e.target.value)}
-                      className="h-7 text-xs"
+                  <div key={entry.folder.id} className="group flex items-center gap-1">
+                    <SidebarRow
+                      active={isSelected({ kind: "folder", folderId: entry.folder.id })}
+                      onClick={() => onSelectFilter({ kind: "folder", folderId: entry.folder.id })}
+                      icon={
+                        <FolderIcon className="h-3.5 w-3.5 shrink-0 text-[var(--vk-fg-subtle)]" />
+                      }
+                      label={entry.folder.name}
+                      count={folderCount}
+                      className="flex-1 min-w-0"
                     />
-                    <Button type="submit" size="sm" className="h-7 px-2">
-                      {t("app.save")}
-                    </Button>
-                  </form>
-                );
-              }
-              return (
-                <div key={entry.folder.id} className="group flex items-center gap-1">
-                  <button
-                    type="button"
-                    className={cn(
-                      navBtnClass(isSelected({ kind: "folder", folderId: entry.folder.id })),
-                      "flex-1 min-w-0",
-                    )}
-                    onClick={() => onSelectFilter({ kind: "folder", folderId: entry.folder.id })}
-                  >
-                    <span className="flex items-center gap-2.5 truncate">
-                      <FolderIcon className="h-3.5 w-3.5 shrink-0 text-[var(--vk-fg-subtle)]" />
-                      <span className="truncate">{entry.folder.name}</span>
-                    </span>
-                    <span className="vk-tabular text-[11px] text-[var(--vk-fg-subtle)]">
-                      {folderCount}
-                    </span>
-                  </button>
-                  <div className="hidden items-center group-hover:flex">
-                    <button
-                      type="button"
-                      aria-label={t("vault.renameFolder")}
-                      onClick={() => {
-                        setEditingFolderId(entry.folder.id);
-                        setEditingFolderName(entry.folder.name);
-                      }}
-                      className="rounded p-1 text-[var(--vk-fg-muted)] hover:text-[var(--vk-fg)] cursor-pointer"
-                    >
-                      <Edit2 className="h-3 w-3" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={t("vault.deleteFolder")}
-                      onClick={() => void onDeleteFolder(entry.folder.id)}
-                      className="rounded p-1 text-[var(--vk-fg-muted)] hover:text-[var(--vk-danger)] cursor-pointer"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </button>
+                    <div className="hidden items-center group-hover:flex">
+                      <button
+                        type="button"
+                        aria-label={t("vault.renameFolder")}
+                        onClick={() => {
+                          setEditingFolderId(entry.folder.id);
+                          setEditingFolderName(entry.folder.name);
+                        }}
+                        className="rounded p-1 text-[var(--vk-fg-muted)] hover:text-[var(--vk-fg)] cursor-pointer"
+                      >
+                        <Edit2 className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={t("vault.deleteFolder")}
+                        onClick={() => void onDeleteFolder(entry.folder.id)}
+                        className="rounded p-1 text-[var(--vk-fg-muted)] hover:text-[var(--vk-danger)] cursor-pointer"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <div>
-          <div className="mb-1.5 flex items-center justify-between px-2.5">
-            <span className="text-xs font-medium text-[var(--vk-fg-subtle)]">
-              {t("vault.tags")}
-            </span>
-            <button
-              type="button"
-              onClick={() => setNewTagOpen((v) => !v)}
-              title={t("vault.newTag")}
-              aria-label={t("vault.newTag")}
-              className="rounded-md p-1 text-[var(--vk-fg-subtle)] transition-colors duration-150 hover:bg-[var(--vk-surface-hover)] hover:text-[var(--vk-fg)] cursor-pointer"
-            >
-              <Plus className="h-3.5 w-3.5" />
-            </button>
+                );
+              })}
+            </div>
           </div>
 
-          {newTagOpen ? (
-            <form onSubmit={(e) => void handleAddTag(e)} className="mb-2 flex gap-1.5 px-1">
-              <Input
-                autoFocus
-                value={newTagName}
-                onChange={(e) => setNewTagName(e.target.value)}
-                placeholder={t("vault.tagNamePlaceholder")}
-                className="h-8 text-xs"
-              />
-              <Button type="submit" size="sm" className="h-8 px-2.5">
-                {t("app.create")}
-              </Button>
-            </form>
-          ) : null}
-
-          <div className="space-y-0.5">
-            {activeTags.map((entry) => (
+          <div>
+            <div className="mb-1.5 flex items-center justify-between px-2.5">
+              <span className="text-xs font-medium text-[var(--vk-fg-subtle)]">
+                {t("vault.tags")}
+              </span>
               <button
-                key={entry.tag.id}
                 type="button"
-                className={navBtnClass(isSelected({ kind: "tag", tagId: entry.tag.id }))}
-                onClick={() => onSelectFilter({ kind: "tag", tagId: entry.tag.id })}
+                onClick={() => setNewTagOpen((v) => !v)}
+                title={t("vault.newTag")}
+                aria-label={t("vault.newTag")}
+                className="rounded-md p-1 text-[var(--vk-fg-subtle)] transition-colors duration-150 hover:bg-[var(--vk-surface-hover)] hover:text-[var(--vk-fg)] cursor-pointer"
               >
-                <span className="flex items-center gap-2.5 truncate">
-                  <TagIcon className="h-3.5 w-3.5 shrink-0 text-[var(--vk-fg-subtle)]" />
-                  <span className="truncate">{entry.tag.name}</span>
-                </span>
-                <span className="vk-tabular text-[11px] text-[var(--vk-fg-subtle)]">
-                  {activeItems.filter((i) => i.item.tagIds.includes(entry.tag.id)).length}
-                </span>
+                <Plus className="h-3.5 w-3.5" />
               </button>
-            ))}
+            </div>
+
+            {newTagOpen ? (
+              <form onSubmit={(e) => void handleAddTag(e)} className="mb-2 flex gap-1.5 px-1">
+                <Input
+                  autoFocus
+                  value={newTagName}
+                  onChange={(e) => setNewTagName(e.target.value)}
+                  placeholder={t("vault.tagNamePlaceholder")}
+                  className="h-8 text-xs"
+                />
+                <Button type="submit" size="sm" className="h-8 px-2.5">
+                  {t("app.create")}
+                </Button>
+              </form>
+            ) : null}
+
+            <div className="space-y-0.5">
+              {activeTags.map((entry) => (
+                <SidebarRow
+                  key={entry.tag.id}
+                  active={isSelected({ kind: "tag", tagId: entry.tag.id })}
+                  onClick={() => onSelectFilter({ kind: "tag", tagId: entry.tag.id })}
+                  icon={<TagIcon className="h-3.5 w-3.5 shrink-0 text-[var(--vk-fg-subtle)]" />}
+                  label={entry.tag.name}
+                  count={activeItems.filter((i) => i.item.tagIds.includes(entry.tag.id)).length}
+                />
+              ))}
+            </div>
           </div>
         </div>
-      </div>
+      </LayoutGroup>
 
       {email ? (
         <div className="border-t border-[var(--vk-border)] px-3.5 py-2.5">

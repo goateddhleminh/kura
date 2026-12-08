@@ -23,7 +23,7 @@ export const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl border border-[var(--vk-border)] bg-[var(--vk-bg-elevated)] p-6 text-[var(--vk-fg)] shadow-[var(--vk-shadow-lg)] focus:outline-none max-h-[90vh] overflow-y-auto",
+        "vk-dialog-panel fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl border border-[var(--vk-border)] bg-[var(--vk-bg-elevated)] p-6 text-[var(--vk-fg)] shadow-[var(--vk-shadow-lg)] focus:outline-none max-h-[90vh] overflow-y-auto",
         className,
       )}
       {...props}

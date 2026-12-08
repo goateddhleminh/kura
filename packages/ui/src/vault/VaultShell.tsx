@@ -5,6 +5,7 @@ import type {
   SyncUserKeys,
   VaultItem,
 } from "@vaultkey/core";
+import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import {
   FileSpreadsheet,
   KeyRound,
@@ -20,7 +21,7 @@ import {
   X,
 } from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Badge, Button, Card, useToast } from "../components/index.js";
+import { Badge, Button, Card, EASE_OUT_EXPO, SPRING_CRISP, useToast } from "../components/index.js";
 import { cn } from "../components/cn.js";
 import { PasswordGeneratorPanel } from "../generator/PasswordGeneratorPanel.js";
 import { useTranslation } from "../i18n/I18nProvider.js";
@@ -234,13 +235,33 @@ export function VaultShell(props: VaultShellProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeTab, editorState.mode, selectedEntry, onLock, onCopySecret, notify, t]);
 
-  const tabClass = (active: boolean) =>
-    cn(
-      "relative inline-flex h-13 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-1 text-[13px] font-medium transition-colors duration-150 cursor-pointer",
-      active
-        ? "border-[var(--vk-accent)] text-[var(--vk-fg)] font-semibold"
-        : "border-transparent text-[var(--vk-fg-muted)] hover:text-[var(--vk-fg)]",
-    );
+  const navTabs: Array<{
+    id: VaultSectionTab;
+    label: string;
+    icon: React.ReactNode;
+  }> = [
+    { id: "vault", label: t("nav.vault"), icon: <ShieldCheck className="h-3.5 w-3.5" /> },
+    { id: "generator", label: t("nav.generator"), icon: <Sparkles className="h-3.5 w-3.5" /> },
+    ...(renderWatchtowerTab
+      ? [
+          {
+            id: "watchtower" as const,
+            label: t("nav.watchtower"),
+            icon: <Shield className="h-3.5 w-3.5" />,
+          },
+        ]
+      : []),
+    ...(renderImportExportTab
+      ? [
+          {
+            id: "importExport" as const,
+            label: t("nav.importExport"),
+            icon: <FileSpreadsheet className="h-3.5 w-3.5" />,
+          },
+        ]
+      : []),
+    { id: "settings", label: t("nav.settings"), icon: <Settings className="h-3.5 w-3.5" /> },
+  ];
 
   return (
     <div className="flex h-screen w-full flex-col overflow-hidden bg-[var(--vk-bg)] text-[var(--vk-fg)]">
@@ -272,59 +293,39 @@ export function VaultShell(props: VaultShellProps) {
             </div>
           </div>
 
-          <nav
-            className="flex h-full items-center gap-3.5 px-3 sm:gap-5 sm:px-5"
-            aria-label="Primary"
-          >
-            <button
-              type="button"
-              onClick={() => setActiveTab("vault")}
-              className={tabClass(activeTab === "vault")}
+          <LayoutGroup id="vk-primary-nav">
+            <nav
+              className="flex h-full items-center gap-3.5 px-3 sm:gap-5 sm:px-5"
+              aria-label="Primary"
             >
-              <ShieldCheck className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{t("nav.vault")}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab("generator")}
-              className={tabClass(activeTab === "generator")}
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{t("nav.generator")}</span>
-            </button>
-
-            {renderWatchtowerTab ? (
-              <button
-                type="button"
-                onClick={() => setActiveTab("watchtower")}
-                className={tabClass(activeTab === "watchtower")}
-              >
-                <Shield className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">{t("nav.watchtower")}</span>
-              </button>
-            ) : null}
-
-            {renderImportExportTab ? (
-              <button
-                type="button"
-                onClick={() => setActiveTab("importExport")}
-                className={tabClass(activeTab === "importExport")}
-              >
-                <FileSpreadsheet className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">{t("nav.importExport")}</span>
-              </button>
-            ) : null}
-
-            <button
-              type="button"
-              onClick={() => setActiveTab("settings")}
-              className={tabClass(activeTab === "settings")}
-            >
-              <Settings className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{t("nav.settings")}</span>
-            </button>
-          </nav>
+              {navTabs.map((tab) => {
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={cn(
+                      "relative inline-flex h-13 shrink-0 items-center gap-1.5 whitespace-nowrap px-1 text-[13px] transition-colors duration-150 active:scale-[0.98] cursor-pointer",
+                      active
+                        ? "font-semibold text-[var(--vk-fg)]"
+                        : "font-medium text-[var(--vk-fg-muted)] hover:text-[var(--vk-fg)]",
+                    )}
+                  >
+                    {tab.icon}
+                    <span className="hidden sm:inline">{tab.label}</span>
+                    {active ? (
+                      <motion.span
+                        layoutId="vk-top-tab-indicator"
+                        transition={SPRING_CRISP}
+                        className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[var(--vk-accent)]"
+                      />
+                    ) : null}
+                  </button>
+                );
+              })}
+            </nav>
+          </LayoutGroup>
         </div>
 
         <div className="flex items-center gap-2 pr-3 sm:pr-5">
@@ -369,198 +370,260 @@ export function VaultShell(props: VaultShellProps) {
 
       {/* Main Content */}
       <div className="relative flex-1 overflow-hidden">
-        {activeTab === "vault" ? (
-          <div className="flex h-full w-full overflow-hidden">
-            {/* Mobile drawer sidebar */}
-            {mobileNavOpen ? (
-              <div className="fixed inset-0 z-40 flex md:hidden">
-                <div className="w-64 border-r border-[var(--vk-border)] bg-[var(--vk-rail-bg)] shadow-[var(--vk-shadow-lg)]">
-                  <Sidebar
-                    email={email}
-                    items={items}
-                    folders={folders}
-                    tags={tags}
-                    filter={filter}
-                    onSelectFilter={(next) => {
-                      setFilter(next);
-                      setMobileNavOpen(false);
-                    }}
-                    onCreateFolder={onCreateFolder}
-                    onRenameFolder={onRenameFolder}
-                    onDeleteFolder={onDeleteFolder}
-                    onCreateTag={onCreateTag}
-                  />
-                </div>
-                <div className="flex-1 bg-slate-950/40" onClick={() => setMobileNavOpen(false)} />
-              </div>
-            ) : null}
-
-            {/* Pane 1: Sidebar (desktop) */}
-            <div className="hidden w-60 shrink-0 border-r border-[var(--vk-border)] bg-[var(--vk-rail-bg)] md:block">
-              <Sidebar
-                email={email}
-                items={items}
-                folders={folders}
-                tags={tags}
-                filter={filter}
-                onSelectFilter={setFilter}
-                onCreateFolder={onCreateFolder}
-                onRenameFolder={onRenameFolder}
-                onDeleteFolder={onDeleteFolder}
-                onCreateTag={onCreateTag}
-              />
-            </div>
-
-            {/* Pane 2: Item List */}
-            <div
-              className={cn(
-                "w-full shrink-0 md:w-[332px]",
-                (selectedEntry || editorState.mode !== "closed") && "hidden md:block",
-              )}
+        <AnimatePresence mode="wait" initial={false}>
+          {activeTab === "vault" ? (
+            <motion.div
+              key="tab-vault"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.14, ease: EASE_OUT_EXPO }}
+              className="flex h-full w-full overflow-hidden"
             >
-              <ItemList
-                items={filteredItems}
-                selectedItemId={selectedItemId}
-                onSelectItem={(id) => {
-                  setSelectedItemId(id);
-                  setEditorState({ mode: "closed" });
-                }}
-                onNewItem={() => setEditorState({ mode: "create" })}
-                searchQuery={searchQuery}
-                onSearchChange={setSearchQuery}
-                searchInputRef={searchInputRef}
-                sortField={sortField}
-                sortDirection={sortDirection}
-                onSortFieldChange={setSortField}
-                onToggleSortDirection={() =>
-                  setSortDirection((d) => (d === "asc" ? "desc" : "asc"))
-                }
-                faviconAdapter={faviconAdapter}
-              />
-            </div>
+              {/* Mobile drawer sidebar */}
+              <AnimatePresence>
+                {mobileNavOpen ? (
+                  <div className="fixed inset-0 z-40 flex md:hidden">
+                    <motion.div
+                      initial={{ x: -260 }}
+                      animate={{ x: 0 }}
+                      exit={{ x: -260 }}
+                      transition={SPRING_CRISP}
+                      className="w-64 border-r border-[var(--vk-border)] bg-[var(--vk-rail-bg)] shadow-[var(--vk-shadow-lg)]"
+                    >
+                      <Sidebar
+                        email={email}
+                        items={items}
+                        folders={folders}
+                        tags={tags}
+                        filter={filter}
+                        onSelectFilter={(next) => {
+                          setFilter(next);
+                          setMobileNavOpen(false);
+                        }}
+                        onCreateFolder={onCreateFolder}
+                        onRenameFolder={onRenameFolder}
+                        onDeleteFolder={onDeleteFolder}
+                        onCreateTag={onCreateTag}
+                      />
+                    </motion.div>
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.15 }}
+                      className="flex-1 bg-slate-950/40"
+                      onClick={() => setMobileNavOpen(false)}
+                    />
+                  </div>
+                ) : null}
+              </AnimatePresence>
 
-            {/* Pane 3: Item Detail or Editor */}
-            <main
-              className={cn(
-                "flex-1 overflow-hidden bg-[var(--vk-bg)]",
-                !selectedEntry && editorState.mode === "closed" && "hidden md:block",
-              )}
-            >
-              {selectedEntry || editorState.mode !== "closed" ? (
-                <div className="border-b border-[var(--vk-border)] px-3 py-2 md:hidden">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setSelectedItemId(null);
-                      setEditorState({ mode: "closed" });
-                    }}
-                  >
-                    {t("app.back")}
-                  </Button>
-                </div>
-              ) : null}
-
-              {editorState.mode !== "closed" ? (
-                <ItemEditor
-                  key={editorState.mode === "edit" ? editorState.item.id : "new"}
-                  vaultId={vaultId}
-                  initialItem={editorState.mode === "edit" ? editorState.item : undefined}
-                  initialType={filter.kind === "type" ? filter.itemType : "login"}
+              {/* Pane 1: Sidebar (desktop) */}
+              <div className="hidden w-60 shrink-0 border-r border-[var(--vk-border)] bg-[var(--vk-rail-bg)] md:block">
+                <Sidebar
+                  email={email}
+                  items={items}
                   folders={folders}
                   tags={tags}
-                  defaultGeneratorOptions={settings.defaultGeneratorOptions}
-                  onSave={async (saved, isNew) => {
-                    await onSaveItem(saved, isNew);
-                    setSelectedItemId(saved.id);
+                  filter={filter}
+                  onSelectFilter={setFilter}
+                  onCreateFolder={onCreateFolder}
+                  onRenameFolder={onRenameFolder}
+                  onDeleteFolder={onDeleteFolder}
+                  onCreateTag={onCreateTag}
+                />
+              </div>
+
+              {/* Pane 2: Item List */}
+              <div
+                className={cn(
+                  "w-full shrink-0 md:w-[332px]",
+                  (selectedEntry || editorState.mode !== "closed") && "hidden md:block",
+                )}
+              >
+                <ItemList
+                  items={filteredItems}
+                  selectedItemId={selectedItemId}
+                  onSelectItem={(id) => {
+                    setSelectedItemId(id);
                     setEditorState({ mode: "closed" });
                   }}
-                  onCancel={() => setEditorState({ mode: "closed" })}
-                />
-              ) : (
-                <ItemDetail
-                  key={selectedEntry?.item.id ?? "empty"}
-                  entry={selectedEntry}
-                  allItems={items}
-                  folders={folders}
-                  tags={tags}
-                  clipboardStatus={clipboardStatus}
-                  faviconAdapter={faviconAdapter}
-                  onCopySecret={handleCopyWithToast}
-                  onToggleFavorite={async (entry) => {
-                    const updated: VaultItem = {
-                      ...entry.item,
-                      favorite: !entry.item.favorite,
-                      updatedAt: new Date().toISOString(),
-                    };
-                    await onSaveItem(updated, false);
-                  }}
-                  onEdit={(entry) => setEditorState({ mode: "edit", item: entry.item })}
-                  onMoveToTrash={onMoveToTrash}
-                  onRestore={onRestoreItem}
-                  onPermanentDelete={async (entry) => {
-                    await onPermanentDeleteItem(entry);
-                    if (selectedItemId === entry.item.id) {
-                      setSelectedItemId(null);
-                    }
-                  }}
-                  onKeepConflictBoth={onKeepConflictBoth}
-                  onDiscardConflictCopy={async (conflictItem) => {
-                    await onDiscardConflictCopy(conflictItem);
-                    if (selectedItemId === conflictItem.id) {
-                      setSelectedItemId(null);
-                    }
-                  }}
-                  renderTotpSlot={renderTotpSlot}
-                  renderVersionHistorySlot={renderVersionHistorySlot}
-                />
-              )}
-            </main>
-          </div>
-        ) : null}
-
-        {activeTab === "generator" ? (
-          <div className="h-full overflow-y-auto bg-[var(--vk-bg-subtle)] p-6 sm:p-8">
-            <div className="mx-auto max-w-xl">
-              <div className="mb-5">
-                <h2 className="text-xl font-semibold tracking-tight text-[var(--vk-fg)]">
-                  {t("generator.title")}
-                </h2>
-              </div>
-              <Card className="p-6">
-                <PasswordGeneratorPanel
-                  defaultOptions={settings.defaultGeneratorOptions}
-                  onOptionsChange={(opts) =>
-                    void onUpdateSettings({ defaultGeneratorOptions: opts })
+                  onNewItem={() => setEditorState({ mode: "create" })}
+                  searchQuery={searchQuery}
+                  onSearchChange={setSearchQuery}
+                  searchInputRef={searchInputRef}
+                  sortField={sortField}
+                  sortDirection={sortDirection}
+                  onSortFieldChange={setSortField}
+                  onToggleSortDirection={() =>
+                    setSortDirection((d) => (d === "asc" ? "desc" : "asc"))
                   }
-                  onCopyPassword={(pw) => handleCopyWithToast(t("vault.fields.password"), pw)}
+                  faviconAdapter={faviconAdapter}
                 />
-              </Card>
-            </div>
-          </div>
-        ) : null}
+              </div>
 
-        {activeTab === "watchtower" && renderWatchtowerTab ? renderWatchtowerTab() : null}
+              {/* Pane 3: Item Detail or Editor */}
+              <main
+                className={cn(
+                  "flex-1 overflow-hidden bg-[var(--vk-bg)]",
+                  !selectedEntry && editorState.mode === "closed" && "hidden md:block",
+                )}
+              >
+                {selectedEntry || editorState.mode !== "closed" ? (
+                  <div className="border-b border-[var(--vk-border)] px-3 py-2 md:hidden">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setSelectedItemId(null);
+                        setEditorState({ mode: "closed" });
+                      }}
+                    >
+                      {t("app.back")}
+                    </Button>
+                  </div>
+                ) : null}
 
-        {activeTab === "importExport" && renderImportExportTab ? renderImportExportTab() : null}
+                {editorState.mode !== "closed" ? (
+                  <ItemEditor
+                    key={editorState.mode === "edit" ? editorState.item.id : "new"}
+                    vaultId={vaultId}
+                    initialItem={editorState.mode === "edit" ? editorState.item : undefined}
+                    initialType={filter.kind === "type" ? filter.itemType : "login"}
+                    folders={folders}
+                    tags={tags}
+                    defaultGeneratorOptions={settings.defaultGeneratorOptions}
+                    onSave={async (saved, isNew) => {
+                      await onSaveItem(saved, isNew);
+                      setSelectedItemId(saved.id);
+                      setEditorState({ mode: "closed" });
+                    }}
+                    onCancel={() => setEditorState({ mode: "closed" })}
+                  />
+                ) : (
+                  <ItemDetail
+                    key={selectedEntry?.item.id ?? "empty"}
+                    entry={selectedEntry}
+                    allItems={items}
+                    folders={folders}
+                    tags={tags}
+                    clipboardStatus={clipboardStatus}
+                    faviconAdapter={faviconAdapter}
+                    onCopySecret={handleCopyWithToast}
+                    onToggleFavorite={async (entry) => {
+                      const updated: VaultItem = {
+                        ...entry.item,
+                        favorite: !entry.item.favorite,
+                        updatedAt: new Date().toISOString(),
+                      };
+                      await onSaveItem(updated, false);
+                    }}
+                    onEdit={(entry) => setEditorState({ mode: "edit", item: entry.item })}
+                    onMoveToTrash={onMoveToTrash}
+                    onRestore={onRestoreItem}
+                    onPermanentDelete={async (entry) => {
+                      await onPermanentDeleteItem(entry);
+                      if (selectedItemId === entry.item.id) {
+                        setSelectedItemId(null);
+                      }
+                    }}
+                    onKeepConflictBoth={onKeepConflictBoth}
+                    onDiscardConflictCopy={async (conflictItem) => {
+                      await onDiscardConflictCopy(conflictItem);
+                      if (selectedItemId === conflictItem.id) {
+                        setSelectedItemId(null);
+                      }
+                    }}
+                    renderTotpSlot={renderTotpSlot}
+                    renderVersionHistorySlot={renderVersionHistorySlot}
+                  />
+                )}
+              </main>
+            </motion.div>
+          ) : null}
 
-        {activeTab === "settings" ? (
-          <SettingsPanel
-            email={email}
-            currentKeys={currentKeys}
-            settings={settings}
-            onUpdateSettings={onUpdateSettings}
-            onChangeMasterPassword={onChangeMasterPassword}
-            onDeleteAccount={onDeleteAccount}
-            screenCaptureSupported={screenCaptureSupported}
-            biometricsAvailable={biometricsAvailable}
-            biometricsEnabled={biometricsEnabled}
-            onToggleBiometrics={onToggleBiometrics}
-            renderImportExportSlot={renderImportExportTab}
-            renderSecurity2faSlot={renderSecurity2faSlot}
-          />
-        ) : null}
+          {activeTab === "generator" ? (
+            <motion.div
+              key="tab-generator"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
+              className="h-full overflow-y-auto bg-[var(--vk-bg-subtle)] p-6 sm:p-8"
+            >
+              <div className="mx-auto max-w-xl">
+                <div className="mb-5">
+                  <h2 className="text-xl font-semibold tracking-tight text-[var(--vk-fg)]">
+                    {t("generator.title")}
+                  </h2>
+                </div>
+                <Card className="p-6">
+                  <PasswordGeneratorPanel
+                    defaultOptions={settings.defaultGeneratorOptions}
+                    onOptionsChange={(opts) =>
+                      void onUpdateSettings({ defaultGeneratorOptions: opts })
+                    }
+                    onCopyPassword={(pw) => handleCopyWithToast(t("vault.fields.password"), pw)}
+                  />
+                </Card>
+              </div>
+            </motion.div>
+          ) : null}
+
+          {activeTab === "watchtower" && renderWatchtowerTab ? (
+            <motion.div
+              key="tab-watchtower"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
+              className="h-full"
+            >
+              {renderWatchtowerTab()}
+            </motion.div>
+          ) : null}
+
+          {activeTab === "importExport" && renderImportExportTab ? (
+            <motion.div
+              key="tab-import-export"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
+              className="h-full"
+            >
+              {renderImportExportTab()}
+            </motion.div>
+          ) : null}
+
+          {activeTab === "settings" ? (
+            <motion.div
+              key="tab-settings"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
+              className="h-full"
+            >
+              <SettingsPanel
+                email={email}
+                currentKeys={currentKeys}
+                settings={settings}
+                onUpdateSettings={onUpdateSettings}
+                onChangeMasterPassword={onChangeMasterPassword}
+                onDeleteAccount={onDeleteAccount}
+                screenCaptureSupported={screenCaptureSupported}
+                biometricsAvailable={biometricsAvailable}
+                biometricsEnabled={biometricsEnabled}
+                onToggleBiometrics={onToggleBiometrics}
+                renderImportExportSlot={renderImportExportTab}
+                renderSecurity2faSlot={renderSecurity2faSlot}
+              />
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
       </div>
     </div>
   );

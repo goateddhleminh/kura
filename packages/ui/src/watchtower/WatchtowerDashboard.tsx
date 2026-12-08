@@ -1,4 +1,5 @@
 import { estimatePasswordStrength } from "@vaultkey/core";
+import { motion } from "framer-motion";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -12,7 +13,7 @@ import {
   Smartphone,
 } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Badge, Button, Card } from "../components/index.js";
+import { Badge, Button, Card, EASE_OUT_EXPO } from "../components/index.js";
 import { cn } from "../components/cn.js";
 import { useTranslation } from "../i18n/I18nProvider.js";
 import type { DecryptedItemEntry } from "../vault/types.js";
@@ -367,8 +368,45 @@ export function WatchtowerDashboard({
         <Card className="p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-6">
             <div className="flex items-center gap-4">
-              <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-[var(--vk-border)] bg-[var(--vk-bg-subtle)]">
-                <Shield className={cn("h-7 w-7", scoreTone)} />
+              <div className="relative flex h-16 w-16 shrink-0 items-center justify-center">
+                <svg
+                  width="64"
+                  height="64"
+                  viewBox="0 0 64 64"
+                  className="-rotate-90"
+                  aria-hidden="true"
+                >
+                  <circle
+                    cx="32"
+                    cy="32"
+                    r="26"
+                    fill="none"
+                    stroke="var(--vk-border)"
+                    strokeWidth="5"
+                  />
+                  <motion.circle
+                    cx="32"
+                    cy="32"
+                    r="26"
+                    fill="none"
+                    stroke={
+                      analysis.score >= 80
+                        ? "var(--vk-success)"
+                        : analysis.score >= 50
+                          ? "var(--vk-warning)"
+                          : "var(--vk-danger)"
+                    }
+                    strokeWidth="5"
+                    strokeLinecap="round"
+                    strokeDasharray={2 * Math.PI * 26}
+                    initial={{ strokeDashoffset: 2 * Math.PI * 26 }}
+                    animate={{
+                      strokeDashoffset: 2 * Math.PI * 26 * (1 - analysis.score / 100),
+                    }}
+                    transition={{ duration: 0.65, ease: EASE_OUT_EXPO }}
+                  />
+                </svg>
+                <Shield className={cn("absolute h-5 w-5", scoreTone)} />
               </div>
               <div>
                 <div className="text-xs font-medium text-[var(--vk-fg-muted)]">
@@ -438,7 +476,7 @@ export function WatchtowerDashboard({
                 data-testid={`watchtower-cat-${cat.key}`}
                 onClick={() => setSelectedCategory((prev) => (prev === cat.key ? "all" : cat.key))}
                 className={cn(
-                  "flex flex-col items-start rounded-xl border p-4 text-left transition-colors duration-150 cursor-pointer",
+                  "flex flex-col items-start rounded-xl border p-4 text-left transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98] cursor-pointer",
                   active
                     ? "border-[var(--vk-selected-border)] bg-[var(--vk-selected-bg)] shadow-[var(--vk-shadow-sm)]"
                     : "border-[var(--vk-border)] bg-[var(--vk-bg-elevated)] hover:border-[var(--vk-border-strong)]",

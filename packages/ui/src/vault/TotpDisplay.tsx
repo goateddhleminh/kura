@@ -1,7 +1,7 @@
 import { generateTotp, parseOtpAuthUri, type TotpCodeResult } from "@vaultkey/core";
-import { AlertCircle, Copy } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
-import { Badge, Button } from "../components/index.js";
+import { Badge, MorphCopyButton } from "../components/index.js";
 import { useTranslation } from "../i18n/I18nProvider.js";
 
 export interface TotpDisplayProps {
@@ -160,22 +160,15 @@ export function TotpDisplay({ totp, onCopySecret }: TotpDisplayProps) {
       </div>
 
       <div className="flex shrink-0 items-center">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
+        <MorphCopyButton
           disabled={!result}
-          aria-label={t("totp.copyCode")}
-          title={t("totp.copyCode")}
-          onClick={() => {
+          ariaLabel={t("totp.copyCode")}
+          onCopy={() => {
             if (result) {
               void onCopySecret(t("v2.totpCode"), result.code);
             }
           }}
-        >
-          <Copy className="h-4 w-4" />
-        </Button>
+        />
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { MotionConfig } from "framer-motion";
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 export type ThemeMode = "dark" | "light" | "system";
@@ -80,7 +81,11 @@ export function ThemeProvider({
     [theme, resolvedTheme, controlledTheme, onThemeChange],
   );
 
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+  return (
+    <MotionConfig reducedMotion="user">
+      <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+    </MotionConfig>
+  );
 }
 
 export function useTheme(): ThemeContextValue {

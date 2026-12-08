@@ -1,8 +1,19 @@
 import { generatePassword, type PasswordGeneratorOptions } from "@vaultkey/core";
+import { motion } from "framer-motion";
 import { Check, Copy, RefreshCw } from "lucide-react";
 import React, { useCallback, useEffect, useState } from "react";
 import { StrengthMeter } from "../auth/StrengthMeter.js";
-import { Button, Input, Label, Switch, Tabs, TabsList, TabsTrigger } from "../components/index.js";
+import {
+  Button,
+  EASE_OUT_EXPO,
+  Input,
+  Label,
+  SPRING_TACTILE,
+  Switch,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from "../components/index.js";
 import { useTranslation } from "../i18n/I18nProvider.js";
 
 export type GeneratorMode = "random" | "passphrase" | "pronounceable";
@@ -133,12 +144,14 @@ export function PasswordGeneratorPanel({
   ]);
 
   const [generated, setGenerated] = useState<string>(() => generatePassword(buildOptions()));
+  const [spinCount, setSpinCount] = useState(0);
   const [copied, setCopied] = useState(false);
 
   const regenerate = useCallback(() => {
     const opts = buildOptions();
     onOptionsChange?.(opts);
     setGenerated(generatePassword(opts));
+    setSpinCount((c) => c + 1);
   }, [buildOptions, onOptionsChange]);
 
   useEffect(() => {
@@ -174,7 +187,11 @@ export function PasswordGeneratorPanel({
     <div className="space-y-4">
       <div className="rounded-lg border border-[var(--vk-border)] bg-[var(--vk-bg-subtle)] p-4">
         <div className="mb-3 flex items-center justify-between gap-2">
-          <code
+          <motion.code
+            key={generated}
+            initial={{ opacity: 0.45, filter: "blur(3px)" }}
+            animate={{ opacity: 1, filter: "blur(0px)" }}
+            transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
             data-testid="generated-password"
             className="vk-mono block flex-1 break-all text-base font-medium leading-relaxed tracking-wide text-[var(--vk-fg)]"
           >
@@ -191,7 +208,7 @@ export function PasswordGeneratorPanel({
                 <React.Fragment key={idx}>{ch}</React.Fragment>
               ),
             )}
-          </code>
+          </motion.code>
           <div className="flex shrink-0 items-center gap-1">
             <Button
               type="button"
@@ -201,7 +218,13 @@ export function PasswordGeneratorPanel({
               title={t("generator.regenerate")}
               aria-label={t("generator.regenerate")}
             >
-              <RefreshCw className="h-4 w-4" />
+              <motion.span
+                animate={{ rotate: spinCount * 180 }}
+                transition={SPRING_TACTILE}
+                className="inline-flex"
+              >
+                <RefreshCw className="h-4 w-4" />
+              </motion.span>
             </Button>
             <Button type="button" variant="secondary" size="sm" onClick={() => void handleCopy()}>
               {copied ? (

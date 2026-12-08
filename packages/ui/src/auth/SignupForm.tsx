@@ -14,9 +14,17 @@ import {
   zeroize,
   type RegisterRequest,
 } from "@vaultkey/core";
-import { Eye, EyeOff, KeyRound } from "lucide-react";
+import { motion } from "framer-motion";
+import { Eye, EyeOff } from "lucide-react";
 import React, { useState } from "react";
-import { Button, Card, Input, Label } from "../components/index.js";
+import {
+  Button,
+  EASE_OUT_EXPO,
+  Input,
+  Label,
+  SpecularCard,
+  VaultTumblerEmblem,
+} from "../components/index.js";
 import { EmergencyKitCard } from "../emergency-kit/EmergencyKitCard.js";
 import { useTranslation } from "../i18n/I18nProvider.js";
 import { StrengthMeter } from "./StrengthMeter.js";
@@ -52,6 +60,7 @@ export function SignupForm({
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorCount, setErrorCount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
 
   const [recoveryStep, setRecoveryStep] = useState<{
@@ -151,6 +160,7 @@ export function SignupForm({
       });
     } catch (err) {
       zeroize(vaultKey);
+      setErrorCount((c) => c + 1);
       setError(err instanceof Error ? err.message : t("app.error"));
     } finally {
       zeroize(derived?.masterKey, derived?.authKey, keypair?.privateKey, recovery?.bytes);
@@ -171,91 +181,101 @@ export function SignupForm({
   }
 
   return (
-    <Card className="vk-surface-elevated w-full max-w-md p-6 sm:p-8">
-      <div className="mb-6 flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--vk-accent)] text-[var(--vk-accent-fg)] shadow-[var(--vk-shadow-sm)]">
-          <KeyRound className="h-5 w-5" />
-        </div>
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">{t("auth.signUpTitle")}</h1>
-          <p className="text-xs text-[var(--vk-fg-muted)]">{t("auth.signUpSubtitle")}</p>
-        </div>
-      </div>
-
-      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-        <div>
-          <Label htmlFor="signup-email">{t("auth.email")}</Label>
-          <Input
-            id="signup-email"
-            type="email"
-            autoComplete="email"
-            required
-            placeholder={t("auth.emailPlaceholder")}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+    <motion.div
+      initial={{ opacity: 0, y: 10, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+      className="w-full max-w-md"
+    >
+      <SpecularCard className="w-full p-6 sm:p-8">
+        <div className="mb-6 flex items-center gap-3.5">
+          <VaultTumblerEmblem
+            activityStep={password.length}
+            spinning={submitting}
+            errorCount={errorCount}
+            size={42}
           />
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight">{t("auth.signUpTitle")}</h1>
+            <p className="text-xs text-[var(--vk-fg-muted)]">{t("auth.signUpSubtitle")}</p>
+          </div>
         </div>
 
-        <div>
-          <Label htmlFor="signup-password">{t("auth.masterPassword")}</Label>
-          <div className="relative">
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+          <div>
+            <Label htmlFor="signup-email">{t("auth.email")}</Label>
             <Input
-              id="signup-password"
+              id="signup-email"
+              type="email"
+              autoComplete="email"
+              required
+              placeholder={t("auth.emailPlaceholder")}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="signup-password">{t("auth.masterPassword")}</Label>
+            <div className="relative">
+              <Input
+                id="signup-password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                required
+                placeholder={t("auth.masterPasswordPlaceholder")}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="pr-10"
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? t("app.hide") : t("app.reveal")}
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--vk-fg-muted)] hover:text-[var(--vk-fg)] cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+            <StrengthMeter password={password} userInputs={[email]} className="mt-2.5" />
+          </div>
+
+          <div>
+            <Label htmlFor="signup-confirm-password">{t("auth.confirmMasterPassword")}</Label>
+            <Input
+              id="signup-confirm-password"
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
               required
-              placeholder={t("auth.masterPasswordPlaceholder")}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="pr-10"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
             />
-            <button
-              type="button"
-              aria-label={showPassword ? t("app.hide") : t("app.reveal")}
-              onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--vk-fg-muted)] hover:text-[var(--vk-fg)] cursor-pointer"
+          </div>
+
+          {error ? (
+            <div
+              role="alert"
+              className="rounded-xl border border-[var(--vk-danger)]/30 bg-[var(--vk-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--vk-danger)]"
             >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
-          <StrengthMeter password={password} userInputs={[email]} className="mt-2.5" />
-        </div>
+              {error}
+            </div>
+          ) : null}
 
-        <div>
-          <Label htmlFor="signup-confirm-password">{t("auth.confirmMasterPassword")}</Label>
-          <Input
-            id="signup-confirm-password"
-            type={showPassword ? "text" : "password"}
-            autoComplete="new-password"
-            required
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-          />
-        </div>
+          <Button type="submit" loading={submitting} className="w-full" size="lg">
+            {submitting ? t("auth.creatingAccount") : t("auth.createAccount")}
+          </Button>
+        </form>
 
-        {error ? (
-          <div
-            role="alert"
-            className="rounded-xl border border-[var(--vk-danger)]/30 bg-[var(--vk-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--vk-danger)]"
+        <div className="mt-5 border-t border-[var(--vk-border)] pt-4 text-center">
+          <button
+            type="button"
+            onClick={onSwitchToLogin}
+            className="text-xs font-medium text-[var(--vk-accent)] hover:underline cursor-pointer"
           >
-            {error}
-          </div>
-        ) : null}
-
-        <Button type="submit" loading={submitting} className="w-full" size="lg">
-          {submitting ? t("auth.creatingAccount") : t("auth.createAccount")}
-        </Button>
-      </form>
-
-      <div className="mt-5 border-t border-[var(--vk-border)] pt-4 text-center">
-        <button
-          type="button"
-          onClick={onSwitchToLogin}
-          className="text-xs font-medium text-[var(--vk-accent)] hover:underline cursor-pointer"
-        >
-          {t("auth.switchToSignIn")}
-        </button>
-      </div>
-    </Card>
+            {t("auth.switchToSignIn")}
+          </button>
+        </div>
+      </SpecularCard>
+    </motion.div>
   );
 }
