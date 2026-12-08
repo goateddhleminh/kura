@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "name": "Refined Native Vault",
+  "mode": "operate",
+  "directionSeed": "seed:a35beb92eacb987b",
+  "defaultTheme": "light",
+  "tokensFile": "packages/ui/src/styles/tokens.css",
+  "palette": {
+    "light": {
+      "bg": "#ffffff",
+      "listBg": "#f7f8fa",
+      "railBg": "#f0f2f5",
+      "subtleBg": "#f5f6f8",
+      "border": "#e4e6eb",
+      "borderStrong": "#cbd2dc",
+      "fg": "#111827",
+      "fgMuted": "#4b5563",
+      "fgSubtle": "#64748b",
+      "accent": "#2563eb",
+      "accentHover": "#1d4ed8",
+      "selectedBg": "#eff6ff",
+      "selectedBorder": "#93c5fd",
+      "success": "#047857",
+      "warning": "#b45309",
+      "danger": "#dc2626"
+    },
+    "dark": {
+      "bg": "#12151a",
+      "listBg": "#151920",
+      "railBg": "#0f1216",
+      "subtleBg": "#1c212a",
+      "elevatedBg": "#171b22",
+      "border": "#252b36",
+      "borderStrong": "#363f4f",
+      "fg": "#f1f5f9",
+      "fgMuted": "#94a3b8",
+      "accent": "#3b82f6",
+      "success": "#34d399",
+      "warning": "#fbbf24",
+      "danger": "#f87171"
+    }
+  },
+  "typography": {
+    "sans": "Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif",
+    "mono": "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+  },
+  "radii": {
+    "control": "8px",
+    "surface": "12px",
+    "badge": "6px"
+  }
+}

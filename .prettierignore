@@ -1,0 +1,13 @@
+node_modules
+dist
+build
+coverage
+.turbo
+pnpm-lock.yaml
+target
+playwright-report
+test-results
+.impeccable/mocks
+.impeccable/questions
+.impeccable/review
+apps/server/prisma/supabase-rls.sql

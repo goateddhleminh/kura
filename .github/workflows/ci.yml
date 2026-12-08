@@ -1,0 +1,152 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_ENV: test
+  DATABASE_URL: postgresql://vaultkey:vaultkey_ci_password@localhost:5432/vaultkey?schema=public
+  DIRECT_URL: postgresql://vaultkey:vaultkey_ci_password@localhost:5432/vaultkey?schema=public
+  TEST_DATABASE_URL: postgresql://vaultkey:vaultkey_ci_password@localhost:5432/vaultkey?schema=public
+  E2E_DATABASE_URL: postgresql://vaultkey:vaultkey_ci_password@localhost:5432/vaultkey?schema=public
+  JWT_ACCESS_SECRET: ci-jwt-access-secret-32-bytes-minimum-len
+  CSRF_SECRET: ci-csrf-hmac-secret-32-bytes-minimum-len
+  SERVER_PRELOGIN_SECRET: ci-prelogin-hmac-secret-32-bytes-minimum-len
+  APP_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+  CORS_ORIGINS: http://localhost:5173,http://localhost:1420,tauri://localhost,http://tauri.localhost
+  WEBAUTHN_RP_IDS: localhost,tauri.localhost
+  WEBAUTHN_ORIGINS: http://localhost:5173,http://localhost:1420,http://tauri.localhost,tauri://localhost
+  HIBP_MODE: mock
+  FAVICON_MODE: mock
+  EMAIL_MODE: mock
+
+jobs:
+  lint-test-web:
+    name: Lint, Test & Build Web
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: vaultkey
+          POSTGRES_PASSWORD: vaultkey_ci_password
+          POSTGRES_DB: vaultkey
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vaultkey -d vaultkey"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build core and prepare Prisma database
+        run: |
+          pnpm --filter @vaultkey/core build
+          pnpm --filter @vaultkey/server prisma:generate
+          pnpm db:migrate
+
+      - name: Check formatting
+        run: pnpm format:check
+
+      - name: Lint workspace
+        run: pnpm lint
+
+      - name: Typecheck workspace
+        run: pnpm typecheck
+
+      - name: Run unit and API integration tests
+        run: pnpm test -- --env-mode=loose
+
+      - name: Build web SPA
+        run: pnpm --filter @vaultkey/web build
+
+      - name: Install Playwright browsers & run E2E tests
+        run: |
+          pnpm --filter @vaultkey/web exec playwright install --with-deps chromium
+          pnpm test:e2e
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          if-no-files-found: ignore
+          retention-days: 7
+
+  build-windows-desktop:
+    name: Build Windows Desktop Installer
+    runs-on: windows-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+
+      - name: Setup Rust stable (MSVC)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspace libraries
+        run: |
+          pnpm --filter @vaultkey/core build
+          pnpm --filter @vaultkey/ui build
+
+      - name: Run Tauri Rust unit tests
+        run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
+
+      - name: Build Windows Tauri installers (.msi and .exe)
+        run: pnpm --filter desktop tauri build
+
+      - name: Upload Windows installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: vaultkey-windows-installers
+          path: |
+            apps/desktop/src-tauri/target/release/bundle/msi/*.msi
+            apps/desktop/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 14

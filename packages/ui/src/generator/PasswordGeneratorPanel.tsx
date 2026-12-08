@@ -1,0 +1,364 @@
+import { generatePassword, type PasswordGeneratorOptions } from "@vaultkey/core";
+import { Check, Copy, RefreshCw } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import { StrengthMeter } from "../auth/StrengthMeter.js";
+import { Button, Input, Label, Switch, Tabs, TabsList, TabsTrigger } from "../components/index.js";
+import { useTranslation } from "../i18n/I18nProvider.js";
+
+export type GeneratorMode = "random" | "passphrase" | "pronounceable";
+
+export interface PasswordGeneratorPanelProps {
+  defaultOptions?: PasswordGeneratorOptions;
+  onOptionsChange?: (options: PasswordGeneratorOptions) => void;
+  onCopyPassword?: (password: string) => Promise<void> | void;
+  onUsePassword?: (password: string) => void;
+}
+
+export function PasswordGeneratorPanel({
+  defaultOptions,
+  onOptionsChange,
+  onCopyPassword,
+  onUsePassword,
+}: PasswordGeneratorPanelProps) {
+  const { t } = useTranslation();
+
+  const initialMode: GeneratorMode =
+    defaultOptions?.mode === "passphrase"
+      ? "passphrase"
+      : defaultOptions?.mode === "pronounceable"
+        ? "pronounceable"
+        : "random";
+
+  const [mode, setMode] = useState<GeneratorMode>(initialMode);
+
+  // Random options
+  const [length, setLength] = useState<number>(
+    defaultOptions && (!defaultOptions.mode || defaultOptions.mode === "random")
+      ? (defaultOptions.length ?? 20)
+      : 20,
+  );
+  const [uppercase, setUppercase] = useState<boolean>(
+    defaultOptions && (!defaultOptions.mode || defaultOptions.mode === "random")
+      ? (defaultOptions.uppercase ?? true)
+      : true,
+  );
+  const [lowercase, setLowercase] = useState<boolean>(
+    defaultOptions && (!defaultOptions.mode || defaultOptions.mode === "random")
+      ? (defaultOptions.lowercase ?? true)
+      : true,
+  );
+  const [digits, setDigits] = useState<boolean>(
+    defaultOptions && (!defaultOptions.mode || defaultOptions.mode === "random")
+      ? (defaultOptions.digits ?? true)
+      : true,
+  );
+  const [symbols, setSymbols] = useState<boolean>(
+    defaultOptions && (!defaultOptions.mode || defaultOptions.mode === "random")
+      ? (defaultOptions.symbols ?? true)
+      : true,
+  );
+  const [excludeAmbiguous, setExcludeAmbiguous] = useState<boolean>(
+    defaultOptions && (!defaultOptions.mode || defaultOptions.mode === "random")
+      ? (defaultOptions.excludeAmbiguous ?? false)
+      : false,
+  );
+
+  // Passphrase options
+  const [wordCount, setWordCount] = useState<number>(
+    defaultOptions?.mode === "passphrase" ? (defaultOptions.wordCount ?? 5) : 5,
+  );
+  const [separator, setSeparator] = useState<string>(
+    defaultOptions?.mode === "passphrase" ? (defaultOptions.separator ?? "-") : "-",
+  );
+  const [phraseCapitalize, setPhraseCapitalize] = useState<boolean>(
+    defaultOptions?.mode === "passphrase" ? (defaultOptions.capitalize ?? true) : true,
+  );
+  const [phraseIncludeNumber, setPhraseIncludeNumber] = useState<boolean>(
+    defaultOptions?.mode === "passphrase" ? (defaultOptions.includeNumber ?? true) : true,
+  );
+
+  // Pronounceable options
+  const [pronounceLength, setPronounceLength] = useState<number>(
+    defaultOptions?.mode === "pronounceable" ? (defaultOptions.length ?? 16) : 16,
+  );
+  const [pronounceCapitalize, setPronounceCapitalize] = useState<boolean>(
+    defaultOptions?.mode === "pronounceable" ? (defaultOptions.capitalize ?? true) : true,
+  );
+  const [pronounceIncludeNumber, setPronounceIncludeNumber] = useState<boolean>(
+    defaultOptions?.mode === "pronounceable" ? (defaultOptions.includeNumber ?? true) : true,
+  );
+
+  const buildOptions = useCallback((): PasswordGeneratorOptions => {
+    if (mode === "passphrase") {
+      return {
+        mode: "passphrase",
+        wordCount,
+        separator,
+        capitalize: phraseCapitalize,
+        includeNumber: phraseIncludeNumber,
+      };
+    }
+    if (mode === "pronounceable") {
+      return {
+        mode: "pronounceable",
+        length: pronounceLength,
+        capitalize: pronounceCapitalize,
+        includeNumber: pronounceIncludeNumber,
+      };
+    }
+    return {
+      mode: "random",
+      length,
+      uppercase,
+      lowercase,
+      digits,
+      symbols,
+      excludeAmbiguous,
+    };
+  }, [
+    mode,
+    wordCount,
+    separator,
+    phraseCapitalize,
+    phraseIncludeNumber,
+    pronounceLength,
+    pronounceCapitalize,
+    pronounceIncludeNumber,
+    length,
+    uppercase,
+    lowercase,
+    digits,
+    symbols,
+    excludeAmbiguous,
+  ]);
+
+  const [generated, setGenerated] = useState<string>(() => generatePassword(buildOptions()));
+  const [copied, setCopied] = useState(false);
+
+  const regenerate = useCallback(() => {
+    const opts = buildOptions();
+    onOptionsChange?.(opts);
+    setGenerated(generatePassword(opts));
+  }, [buildOptions, onOptionsChange]);
+
+  useEffect(() => {
+    regenerate();
+  }, [regenerate]);
+
+  const handleCopy = async () => {
+    if (onCopyPassword) {
+      await onCopyPassword(generated);
+    } else if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(generated);
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const ensureAtLeastOneClass = (next: {
+    uppercase: boolean;
+    lowercase: boolean;
+    digits: boolean;
+    symbols: boolean;
+  }) => {
+    if (!next.uppercase && !next.lowercase && !next.digits && !next.symbols) {
+      return;
+    }
+    setUppercase(next.uppercase);
+    setLowercase(next.lowercase);
+    setDigits(next.digits);
+    setSymbols(next.symbols);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-lg border border-[var(--vk-border)] bg-[var(--vk-bg-subtle)] p-4">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <code
+            data-testid="generated-password"
+            className="vk-mono block flex-1 break-all text-base font-medium leading-relaxed tracking-wide text-[var(--vk-fg)]"
+          >
+            {Array.from(generated).map((ch, idx) =>
+              ch >= "0" && ch <= "9" ? (
+                <span key={idx} className="text-[var(--vk-pw-digit)]">
+                  {ch}
+                </span>
+              ) : /[^a-zA-Z0-9\s]/.test(ch) ? (
+                <span key={idx} className="text-[var(--vk-pw-symbol)]">
+                  {ch}
+                </span>
+              ) : (
+                <React.Fragment key={idx}>{ch}</React.Fragment>
+              ),
+            )}
+          </code>
+          <div className="flex shrink-0 items-center gap-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={regenerate}
+              title={t("generator.regenerate")}
+              aria-label={t("generator.regenerate")}
+            >
+              <RefreshCw className="h-4 w-4" />
+            </Button>
+            <Button type="button" variant="secondary" size="sm" onClick={() => void handleCopy()}>
+              {copied ? (
+                <Check className="h-3.5 w-3.5 text-[var(--vk-accent)]" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+              {copied ? t("app.copied") : t("app.copy")}
+            </Button>
+          </div>
+        </div>
+        <StrengthMeter password={generated} />
+      </div>
+
+      <Tabs value={mode} onValueChange={(v) => setMode(v as GeneratorMode)}>
+        <TabsList className="w-full">
+          <TabsTrigger value="random" className="flex-1">
+            {t("generator.modeRandom")}
+          </TabsTrigger>
+          <TabsTrigger value="passphrase" className="flex-1">
+            {t("generator.modePassphrase")}
+          </TabsTrigger>
+          <TabsTrigger value="pronounceable" className="flex-1">
+            {t("generator.modePronounceable")}
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+
+      {mode === "random" ? (
+        <div className="space-y-3">
+          <div>
+            <div className="mb-1 flex items-center justify-between text-xs">
+              <Label className="mb-0">{t("generator.length", { length })}</Label>
+            </div>
+            <input
+              type="range"
+              min={8}
+              max={128}
+              value={length}
+              onChange={(e) => setLength(Number(e.target.value))}
+              className="w-full accent-[var(--vk-accent)]"
+            />
+          </div>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <label className="flex items-center justify-between rounded-xl border border-[var(--vk-border)] px-3 py-2 text-xs">
+              <span>{t("generator.uppercase")}</span>
+              <Switch
+                checked={uppercase}
+                onCheckedChange={(checked) =>
+                  ensureAtLeastOneClass({ uppercase: checked, lowercase, digits, symbols })
+                }
+              />
+            </label>
+            <label className="flex items-center justify-between rounded-xl border border-[var(--vk-border)] px-3 py-2 text-xs">
+              <span>{t("generator.lowercase")}</span>
+              <Switch
+                checked={lowercase}
+                onCheckedChange={(checked) =>
+                  ensureAtLeastOneClass({ uppercase, lowercase: checked, digits, symbols })
+                }
+              />
+            </label>
+            <label className="flex items-center justify-between rounded-xl border border-[var(--vk-border)] px-3 py-2 text-xs">
+              <span>{t("generator.digits")}</span>
+              <Switch
+                checked={digits}
+                onCheckedChange={(checked) =>
+                  ensureAtLeastOneClass({ uppercase, lowercase, digits: checked, symbols })
+                }
+              />
+            </label>
+            <label className="flex items-center justify-between rounded-xl border border-[var(--vk-border)] px-3 py-2 text-xs">
+              <span>{t("generator.symbols")}</span>
+              <Switch
+                checked={symbols}
+                onCheckedChange={(checked) =>
+                  ensureAtLeastOneClass({ uppercase, lowercase, digits, symbols: checked })
+                }
+              />
+            </label>
+          </div>
+          <label className="flex items-center justify-between rounded-xl border border-[var(--vk-border)] px-3 py-2 text-xs">
+            <span>{t("generator.excludeAmbiguous")}</span>
+            <Switch checked={excludeAmbiguous} onCheckedChange={setExcludeAmbiguous} />
+          </label>
+        </div>
+      ) : null}
+
+      {mode === "passphrase" ? (
+        <div className="space-y-3">
+          <div>
+            <Label>{t("generator.wordCount", { count: wordCount })}</Label>
+            <input
+              type="range"
+              min={3}
+              max={12}
+              value={wordCount}
+              onChange={(e) => setWordCount(Number(e.target.value))}
+              className="w-full accent-[var(--vk-accent)]"
+            />
+          </div>
+          <div>
+            <Label htmlFor="gen-separator">{t("generator.separator")}</Label>
+            <Input
+              id="gen-separator"
+              value={separator}
+              maxLength={4}
+              onChange={(e) => setSeparator(e.target.value)}
+            />
+          </div>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <label className="flex items-center justify-between rounded-xl border border-[var(--vk-border)] px-3 py-2 text-xs">
+              <span>{t("generator.capitalize")}</span>
+              <Switch checked={phraseCapitalize} onCheckedChange={setPhraseCapitalize} />
+            </label>
+            <label className="flex items-center justify-between rounded-xl border border-[var(--vk-border)] px-3 py-2 text-xs">
+              <span>{t("generator.includeNumber")}</span>
+              <Switch checked={phraseIncludeNumber} onCheckedChange={setPhraseIncludeNumber} />
+            </label>
+          </div>
+        </div>
+      ) : null}
+
+      {mode === "pronounceable" ? (
+        <div className="space-y-3">
+          <div>
+            <Label>{t("generator.length", { length: pronounceLength })}</Label>
+            <input
+              type="range"
+              min={8}
+              max={64}
+              value={pronounceLength}
+              onChange={(e) => setPronounceLength(Number(e.target.value))}
+              className="w-full accent-[var(--vk-accent)]"
+            />
+          </div>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <label className="flex items-center justify-between rounded-xl border border-[var(--vk-border)] px-3 py-2 text-xs">
+              <span>{t("generator.capitalize")}</span>
+              <Switch checked={pronounceCapitalize} onCheckedChange={setPronounceCapitalize} />
+            </label>
+            <label className="flex items-center justify-between rounded-xl border border-[var(--vk-border)] px-3 py-2 text-xs">
+              <span>{t("generator.includeNumber")}</span>
+              <Switch
+                checked={pronounceIncludeNumber}
+                onCheckedChange={setPronounceIncludeNumber}
+              />
+            </label>
+          </div>
+        </div>
+      ) : null}
+
+      {onUsePassword ? (
+        <Button type="button" className="w-full" onClick={() => onUsePassword(generated)}>
+          {t("generator.usePassword")}
+        </Button>
+      ) : null}
+    </div>
+  );
+}

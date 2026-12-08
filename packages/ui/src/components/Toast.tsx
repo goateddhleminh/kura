@@ -1,0 +1,89 @@
+import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
+import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { cn } from "./cn.js";
+
+export type ToastVariant = "info" | "success" | "error";
+
+export interface ToastItem {
+  id: string;
+  message: string;
+  variant: ToastVariant;
+}
+
+export interface ToastContextValue {
+  notify: (message: string, variant?: ToastVariant) => void;
+}
+
+const ToastContext = createContext<ToastContextValue | null>(null);
+
+export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+
+  const dismiss = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const notify = useCallback(
+    (message: string, variant: ToastVariant = "info") => {
+      const id =
+        typeof globalThis.crypto?.randomUUID === "function"
+          ? globalThis.crypto.randomUUID()
+          : `${Date.now()}-${Math.random()}`;
+      setToasts((prev) => [...prev.slice(-3), { id, message, variant }]);
+      setTimeout(() => {
+        dismiss(id);
+      }, 3500);
+    },
+    [dismiss],
+  );
+
+  const value = useMemo(() => ({ notify }), [notify]);
+
+  return (
+    <ToastContext.Provider value={value}>
+      {children}
+      <div
+        aria-live="polite"
+        className="pointer-events-none fixed bottom-4 right-4 z-[60] flex max-w-sm flex-col gap-2"
+      >
+        {toasts.map((toast) => (
+          <div
+            key={toast.id}
+            role="status"
+            className={cn(
+              "pointer-events-auto flex items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm shadow-[var(--vk-shadow-md)] bg-[var(--vk-bg-elevated)]",
+              toast.variant === "success" && "border-[var(--vk-success)]/35 text-[var(--vk-fg)]",
+              toast.variant === "error" && "border-[var(--vk-danger)]/40 text-[var(--vk-danger)]",
+              toast.variant === "info" && "border-[var(--vk-border-strong)] text-[var(--vk-fg)]",
+            )}
+          >
+            {toast.variant === "success" ? (
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--vk-success)]" />
+            ) : toast.variant === "error" ? (
+              <AlertCircle className="h-4 w-4 shrink-0 text-[var(--vk-danger)]" />
+            ) : (
+              <Info className="h-4 w-4 shrink-0 text-[var(--vk-accent)]" />
+            )}
+            <span className="flex-1 text-xs font-medium">{toast.message}</span>
+            <button
+              type="button"
+              onClick={() => dismiss(toast.id)}
+              aria-label="Dismiss"
+              className="rounded p-0.5 text-[var(--vk-fg-muted)] hover:text-[var(--vk-fg)] cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        ))}
+      </div>
+    </ToastContext.Provider>
+  );
+}
+
+export function useToast(): ToastContextValue {
+  const ctx = useContext(ToastContext);
+  if (!ctx) {
+    throw new Error("useToast must be used within a ToastProvider");
+  }
+  return ctx;
+}

@@ -1,0 +1,4 @@
+"url","username","password","httpRealm","formActionOrigin","guid","timeCreated","timeLastUsed","timePasswordChanged"
+"https://example.org","fox-user","Fox!Pass#2026","","https://example.org/auth","{11111111-2222-3333-4444-555555555555}","1700000000000","1705000000000","1704000000000"
+"https://intranet.example.local","corp-user","Corp!Pass#123","CorpRealm","","{aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee}","1701000000000","1702000000000","1703000000000"
+"chrome://FirefoxAccounts","sync","","","chrome://FirefoxAccounts","{99999999-9999-9999-9999-999999999999}","1700000000000","1700000000000","1700000000000"

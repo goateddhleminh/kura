@@ -1,0 +1,66 @@
+{
+  "encrypted": false,
+  "folders": [
+    { "id": "bw-f1", "name": "Engineering" },
+    { "id": "bw-f2", "name": "Finance" }
+  ],
+  "items": [
+    {
+      "id": "bw-i1",
+      "folderId": "bw-f1",
+      "type": 1,
+      "name": "Bitwarden Synthetic Login",
+      "notes": "Synthetic notes",
+      "favorite": true,
+      "fields": [
+        { "name": "API Token", "value": "tok_synthetic_123", "type": 1 },
+        { "name": "Region", "value": "ap-southeast-1", "type": 0 }
+      ],
+      "login": {
+        "username": "bw-user@example.com",
+        "password": "Bw!Synthetic#Password1",
+        "totp": "JBSWY3DPEHPK3PXP",
+        "uris": [{ "uri": "https://app.example.com" }, { "uri": "https://auth.example.com" }]
+      }
+    },
+    {
+      "id": "bw-i2",
+      "folderId": null,
+      "type": 2,
+      "name": "Bitwarden Secure Note",
+      "notes": "Offline synthetic recovery checklist",
+      "favorite": false
+    },
+    {
+      "id": "bw-i3",
+      "folderId": "bw-f2",
+      "type": 3,
+      "name": "Bitwarden Card",
+      "notes": "Test card",
+      "card": {
+        "cardholderName": "LE MINH HOANG",
+        "number": "4000000000000002",
+        "code": "999",
+        "expMonth": "5",
+        "expYear": "2029"
+      }
+    },
+    {
+      "id": "bw-i4",
+      "folderId": null,
+      "type": 4,
+      "name": "Bitwarden Identity",
+      "identity": {
+        "firstName": "Minh",
+        "middleName": "Hoang",
+        "lastName": "Le",
+        "email": "minh.le@example.vn",
+        "phone": "+84-900-000-002",
+        "address1": "456 Nguyen Hue",
+        "city": "Ho Chi Minh",
+        "postalCode": "700000",
+        "country": "VN"
+      }
+    }
+  ]
+}

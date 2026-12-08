@@ -1,0 +1,22 @@
+﻿name,url,additional_urls,username,password,note,cardholdername,cardnumber,cvc,pin,expirydate,zipcode,folder,shared_folder,full_name,phone_number,email,address1,address2,city,country,state,type,custom_fields,apps,totp
+Công Việc,,,,,,,,,,,,,,,,,,,,,,folder,,,
+Công Việc/Ngân Hàng,,,,,,,,,,,,,,,,,,,,,,folder,,,
+Personal,,,,,,,,,,,,,,,,,,,,,,folder,,,
+Tài khoản Ngân hàng Việt Nam,https://ebank.example.vn,"https://m.example.vn; https://api.example.vn",nguyen.van.an@example.vn,Sup3rS3cur3!V1etN@m,"Ghi chú dòng 1
+Dòng 2 với ""ngoặc kép"" và dấu tiếng Việt: ă â đ ê ô ơ ư.",,,,,,,Công Việc/Ngân Hàng,,,,,,,,,,password,"[{""type"":""text"",""label"":""Mã chi nhánh"",""value"":""HCM-01"",""isDisabled"":false},{""type"":""hidden"",""label"":""Mã PIN bảo mật"",""value"":""987654"",""isDisabled"":false},{""type"":""text"",""label"":""Ghi chú trống"",""value"":"""",""isDisabled"":false}]",com.example.ebank,otpauth://totp/EBank:nguyen.van.an@example.vn?secret=JBSWY3DPEHPK3PXP&issuer=EBank
+GitHub Dev,https://github.com,"https://gist.github.com
+https://raw.githubusercontent.com",dev-alpha,Gh#9922!Alpha,"Primary dev account",,,,,,,Công Việc,,,,,,,,,,password,"[]",com.github.android,JBSWY3DPEHPK3PXP
+GitHub Dev,https://github.com,,dev-beta,Gh#8811!Beta,"Duplicate name & URL entry",,,,,,,Công Việc,,,,,,,,,,password,"[]",,
+Local Admin Panel,http://localhost:3001/admin,"http://127.0.0.1:3001/health, chrome://settings/passwords",admin,Local#Test!123,"Internal local dashboard",,,,,,,AutoCreatedFolder,,,,,,,,,,password,"[{""type"":""url"",""label"":""Docs"",""value"":""http://localhost:3001/docs"",""isDisabled"":false}]",,
+Chrome Internal Flags,chrome://flags,,flags-user,Flags#Pass!99,"Browser internal URI",,,,,,,Personal,,,,,,,,,,password,"[]",,
+Unfiled No URL Account,,,unfiled-user,Unf1led!Pass99,"Account with empty URL and unfiled folder",,,,,,,,,,,,,,,,,password,,,
+Shared Team Portal,https://portal.example.org,,shared-user,Sh@red!Pass1,"Uses shared_folder fallback",,,,,,,,SharedOps,,,,,,,,,password,,,
+Broken Custom Fields Entry,https://broken.example.com,,broken-user,Br0ken!Pass1,"Existing note text",,,,,,,Personal,,,,,,,,,,password,"[{bad-json",,
+Long Multiline Note,https://notes.example.com,,note-user,Pass!LongNote1,"Line 1 of long note
+Line 2 with details: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",,,,,,,Personal,,,,,,,,,,password,"[]",,
+Synthetic Visa Gold,,,,,,NGUYEN VAN AN,4000000000000002,321,4567,08/29,700000,Công Việc/Ngân Hàng,,,,,,,,,,credit_card,,,
+Synthetic Backup Card,,,,,,TRAN THI BINH,5100000000000008,654,1122,12/2030,100000,Personal,,,,,,,,,,credit card,,,
+Hồ sơ Cá nhân Nguyễn Văn An,,,,,,,,,,,,Personal,,Nguyễn Văn An,+84-900-000-001,an.nguyen@example.vn,123 Đường Lê Lợi,Phường Bến Nghé,Hồ Chí Minh,VN,HCM,identity,,,
+Ghi chú Bảo mật Hệ thống,,,,,"Nội dung ghi chú bảo mật:
+- Không chia sẻ khóa khôi phục
+- Kiểm tra định kỳ",,,,,,,Công Việc,,,,,,,,,,note,,,

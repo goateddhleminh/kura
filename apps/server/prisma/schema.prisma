@@ -1,0 +1,293 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id            String   @id @default(uuid()) @db.Uuid
+  email         String   @unique
+  emailVerified Boolean  @default(false) @map("email_verified")
+  locale        String   @default("en")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  keys                UserKey?
+  auth                Auth?
+  authChallenges      AuthChallenge[]
+  webauthnCredentials WebauthnCredential[]
+  sessions            Session[]
+  refreshTokens       RefreshToken[]
+  ownedVaults         Vault[]
+  vaultMemberships    VaultMember[]
+  auditEvents         AuditEvent[]
+
+  @@map("users")
+}
+
+model UserKey {
+  userId                    String   @id @map("user_id") @db.Uuid
+  kdfAlgorithm              String   @default("argon2id") @map("kdf_algorithm")
+  kdfMemoryKib              Int      @default(65536) @map("kdf_memory_kib")
+  kdfIterations             Int      @default(3) @map("kdf_iterations")
+  kdfParallelism            Int      @default(1) @map("kdf_parallelism")
+  salt                      String
+  wrappedVaultKey           String   @map("wrapped_vault_key")
+  wrappedVaultKeyByRecovery String?  @map("wrapped_vault_key_by_recovery")
+  publicKey                 String   @map("public_key")
+  wrappedPrivateKey         String   @map("wrapped_private_key")
+  keyVersion                Int      @default(1) @map("key_version")
+  updatedAt                 DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_keys")
+}
+
+model Auth {
+  userId                     String    @id @map("user_id") @db.Uuid
+  authKeyHash                String    @map("auth_key_hash")
+  totpEnabled                Boolean   @default(false) @map("totp_enabled")
+  totpSecretEncrypted        String?   @map("totp_secret_encrypted")
+  totpPendingSecretEncrypted String?   @map("totp_pending_secret_encrypted")
+  backupCodesHashes          String[]  @default([]) @map("backup_codes_hashes")
+  failedLoginAttempts        Int       @default(0) @map("failed_login_attempts")
+  lockedUntil                DateTime? @map("locked_until")
+  lastLoginAt                DateTime? @map("last_login_at")
+  updatedAt                  DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("auth")
+}
+
+model AuthChallenge {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  type       String
+  challenge  String
+  expiresAt  DateTime  @map("expires_at")
+  consumedAt DateTime? @map("consumed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type, expiresAt])
+  @@map("auth_challenges")
+}
+
+model WebauthnCredential {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  credentialId String    @unique @map("credential_id")
+  publicKey    Bytes     @map("public_key")
+  counter      BigInt    @default(0)
+  transports   String[]  @default([])
+  name         String
+  createdAt    DateTime  @default(now()) @map("created_at")
+  lastUsedAt   DateTime? @map("last_used_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("webauthn_credentials")
+}
+
+model Session {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  deviceName   String    @map("device_name")
+  deviceType   String    @map("device_type")
+  platform     String
+  userAgent    String?   @map("user_agent")
+  ipHash       String?   @map("ip_hash")
+  lastActiveAt DateTime  @default(now()) @map("last_active_at")
+  revokedAt    DateTime? @map("revoked_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+
+  @@index([userId, revokedAt])
+  @@map("sessions")
+}
+
+model RefreshToken {
+  id           String    @id @default(uuid()) @db.Uuid
+  sessionId    String    @map("session_id") @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  familyId     String    @map("family_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash")
+  expiresAt    DateTime  @map("expires_at")
+  usedAt       DateTime? @map("used_at")
+  revokedAt    DateTime? @map("revoked_at")
+  replacedById String?   @map("replaced_by_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@index([sessionId])
+  @@map("refresh_tokens")
+}
+
+model Vault {
+  id            String   @id @default(uuid()) @db.Uuid
+  ownerId       String   @map("owner_id") @db.Uuid
+  type          String
+  encryptedName String   @map("encrypted_name")
+  nonce         String
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  owner      User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  members    VaultMember[]
+  folders    Folder[]
+  items      Item[]
+  tags       Tag[]
+  tombstones SyncTombstone[]
+
+  @@index([ownerId])
+  @@map("vaults")
+}
+
+model VaultMember {
+  id              String   @id @default(uuid()) @db.Uuid
+  vaultId         String   @map("vault_id") @db.Uuid
+  userId          String   @map("user_id") @db.Uuid
+  role            String
+  wrappedVaultKey String?  @map("wrapped_vault_key")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  vault Vault @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([vaultId, userId])
+  @@index([userId])
+  @@map("vault_members")
+}
+
+model Folder {
+  id            String    @id @db.Uuid
+  vaultId       String    @map("vault_id") @db.Uuid
+  parentId      String?   @map("parent_id") @db.Uuid
+  encryptedName String    @map("encrypted_name")
+  nonce         String
+  revision      Int       @default(1)
+  syncSeq       BigInt    @map("sync_seq")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  vault Vault @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+
+  @@index([vaultId, syncSeq])
+  @@map("folders")
+}
+
+model Item {
+  id            String    @id @db.Uuid
+  vaultId       String    @map("vault_id") @db.Uuid
+  folderId      String?   @map("folder_id") @db.Uuid
+  type          String
+  encryptedBlob String    @map("encrypted_blob")
+  nonce         String
+  revision      Int       @default(1)
+  syncSeq       BigInt    @map("sync_seq")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  vault       Vault         @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+  versions    ItemVersion[]
+  attachments Attachment[]
+
+  @@index([vaultId, syncSeq])
+  @@map("items")
+}
+
+model ItemVersion {
+  id            String   @id @default(uuid()) @db.Uuid
+  itemId        String   @map("item_id") @db.Uuid
+  vaultId       String   @map("vault_id") @db.Uuid
+  revision      Int
+  encryptedBlob String   @map("encrypted_blob")
+  nonce         String
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId, revision])
+  @@map("item_versions")
+}
+
+model Tag {
+  id            String    @id @db.Uuid
+  vaultId       String    @map("vault_id") @db.Uuid
+  encryptedName String    @map("encrypted_name")
+  nonce         String
+  revision      Int       @default(1)
+  syncSeq       BigInt    @map("sync_seq")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  vault Vault @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+
+  @@index([vaultId, syncSeq])
+  @@map("tags")
+}
+
+model SyncTombstone {
+  id         String   @id @default(uuid()) @db.Uuid
+  vaultId    String   @map("vault_id") @db.Uuid
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id") @db.Uuid
+  syncSeq    BigInt   @map("sync_seq")
+  purgedAt   DateTime @default(now()) @map("purged_at")
+
+  vault Vault @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+
+  @@index([vaultId, syncSeq])
+  @@map("sync_tombstones")
+}
+
+model Attachment {
+  id                String    @id @default(uuid()) @db.Uuid
+  itemId            String    @map("item_id") @db.Uuid
+  vaultId           String    @map("vault_id") @db.Uuid
+  encryptedMetadata String    @map("encrypted_metadata")
+  nonce             String
+  storageKey        String    @map("storage_key")
+  sizeBytes         Int       @map("size_bytes")
+  sha256            String
+  createdAt         DateTime  @default(now()) @map("created_at")
+  deletedAt         DateTime? @map("deleted_at")
+
+  item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId])
+  @@map("attachments")
+}
+
+model AuditEvent {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String?  @map("user_id") @db.Uuid
+  sessionId String?  @map("session_id") @db.Uuid
+  vaultId   String?  @map("vault_id") @db.Uuid
+  eventType String   @map("event_type")
+  ipHash    String?  @map("ip_hash")
+  userAgent String?  @map("user_agent")
+  metadata  Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("audit_events")
+}

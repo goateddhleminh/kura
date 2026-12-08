@@ -1,0 +1,295 @@
+import {
+  I18nProvider,
+  ImportExportWizard,
+  ItemVersionsDrawer,
+  LoginForm,
+  Security2FA,
+  Select,
+  SessionsPanel,
+  SignupForm,
+  ThemeProvider,
+  ToastProvider,
+  TotpDisplay,
+  UnlockScreen,
+  VaultShell,
+  WatchtowerDashboard,
+  useTheme,
+  useToast,
+  useTranslation,
+  type Locale,
+  type ThemeMode,
+} from "@vaultkey/ui";
+import React, { useEffect, useMemo, useState } from "react";
+import { createWebPlatformAdapter } from "./adapters/WebPlatformAdapter.js";
+import { VaultKeyApiClient } from "./api/client.js";
+import { VaultController, useVaultController } from "./state/vaultStore.js";
+
+function AuthShellToolbar({
+  onThemeChange,
+  onLocaleChange,
+}: {
+  onThemeChange: (theme: ThemeMode) => void;
+  onLocaleChange: (locale: Locale) => void;
+}) {
+  const { theme, setTheme } = useTheme();
+  const { locale, setLocale } = useTranslation();
+
+  return (
+    <div className="absolute right-4 top-4 flex items-center gap-2">
+      <Select
+        aria-label="Theme"
+        value={theme}
+        onChange={(e) => {
+          const next = e.target.value as ThemeMode;
+          setTheme(next);
+          onThemeChange(next);
+        }}
+        className="h-8 w-auto text-xs"
+      >
+        <option value="dark">Dark</option>
+        <option value="light">Light</option>
+        <option value="system">System</option>
+      </Select>
+      <Select
+        aria-label="Language"
+        value={locale}
+        onChange={(e) => {
+          const next = e.target.value as Locale;
+          setLocale(next);
+          onLocaleChange(next);
+        }}
+        className="h-8 w-auto text-xs"
+      >
+        <option value="en">EN</option>
+        <option value="vi">VI</option>
+      </Select>
+    </div>
+  );
+}
+
+function VaultKeyWebContent({
+  api,
+  platform,
+  controller,
+}: {
+  api: VaultKeyApiClient;
+  platform: ReturnType<typeof createWebPlatformAdapter>;
+  controller: VaultController;
+}) {
+  const snapshot = useVaultController(controller);
+  const { t } = useTranslation();
+  const { notify } = useToast();
+  const [authMode, setAuthMode] = useState<"login" | "signup">("login");
+
+  if (snapshot.authState === "loading") {
+    return (
+      <div className="vk-auth-ground flex min-h-screen items-center justify-center text-sm text-[var(--vk-fg-muted)]">
+        {t("app.loading")}
+      </div>
+    );
+  }
+
+  if (snapshot.authState === "unauthenticated") {
+    return (
+      <div className="vk-auth-ground relative flex min-h-screen flex-col items-center justify-center p-4">
+        <AuthShellToolbar
+          onThemeChange={(theme) => void controller.updateSettings({ theme })}
+          onLocaleChange={(locale) => void controller.updateSettings({ locale })}
+        />
+        {authMode === "login" ? (
+          <LoginForm
+            deviceName={platform.deviceName}
+            deviceType="web"
+            platformName={platform.platformName}
+            onSwitchToSignup={() => setAuthMode("signup")}
+            handlers={{
+              prelogin: (email) => api.prelogin(email),
+              login: (payload) => api.login(payload),
+              verifyMfa: (payload) => api.verifyMfa(payload),
+              getWebAuthnLoginOptions: (mfaToken) => api.getWebAuthnLoginOptions(mfaToken),
+              performWebAuthnAssertion: platform.webauthn
+                ? (opts) => platform.webauthn!.getAssertion(opts)
+                : undefined,
+              onAuthenticated: (auth, vaultKey) => controller.handleAuthenticated(auth, vaultKey),
+            }}
+          />
+        ) : (
+          <SignupForm
+            deviceName={platform.deviceName}
+            deviceType="web"
+            platformName={platform.platformName}
+            onSwitchToLogin={() => setAuthMode("login")}
+            onCopySecret={(_label, value) => controller.copySecret(value)}
+            onRegister={async ({ registerRequest, vaultKey }) => {
+              const auth = await controller.registerAndHoldVaultKey(registerRequest, vaultKey);
+              return { email: auth.user.email };
+            }}
+            onComplete={() => controller.finalizeSignupToVault()}
+          />
+        )}
+      </div>
+    );
+  }
+
+  if (snapshot.authState === "locked" && snapshot.accountMeta) {
+    return (
+      <div className="vk-auth-ground relative flex min-h-screen flex-col items-center justify-center p-4">
+        <AuthShellToolbar
+          onThemeChange={(theme) => void controller.updateSettings({ theme })}
+          onLocaleChange={(locale) => void controller.updateSettings({ locale })}
+        />
+        <UnlockScreen
+          email={snapshot.accountMeta.email}
+          keys={snapshot.accountMeta.keys}
+          onUnlock={(vaultKey) => controller.unlockWithVaultKey(vaultKey)}
+          onSignOut={() => controller.signOut()}
+        />
+      </div>
+    );
+  }
+
+  if (!snapshot.accountMeta) {
+    return null;
+  }
+
+  return (
+    <VaultShell
+      vaultId={snapshot.accountMeta.personalVaultId}
+      email={snapshot.accountMeta.email}
+      currentKeys={snapshot.accountMeta.keys}
+      items={snapshot.items}
+      folders={snapshot.folders}
+      tags={snapshot.tags}
+      settings={snapshot.settings}
+      isOnline={snapshot.isOnline}
+      isSyncing={snapshot.isSyncing}
+      pendingMutationsCount={snapshot.pendingMutationsCount}
+      clipboardStatus={snapshot.clipboardStatus}
+      faviconAdapter={platform.favicon}
+      onSyncNow={() => controller.syncNow()}
+      onLock={() => controller.lock()}
+      onCopySecret={(_label, value) => controller.copySecret(value)}
+      onSaveItem={(item, isNew) => controller.saveItem(item, isNew)}
+      onMoveToTrash={(entry) => controller.moveToTrash(entry)}
+      onRestoreItem={(entry) => controller.restoreItem(entry)}
+      onPermanentDeleteItem={(entry) => controller.permanentDeleteItem(entry)}
+      onKeepConflictBoth={(item) => controller.keepConflictBoth(item)}
+      onDiscardConflictCopy={(item) => controller.discardConflictCopy(item)}
+      onCreateFolder={(name) => controller.createFolder(name)}
+      onRenameFolder={(folderId, name) => controller.renameFolder(folderId, name)}
+      onDeleteFolder={(folderId) => controller.deleteFolder(folderId)}
+      onCreateTag={(name) => controller.createTag(name)}
+      onUpdateSettings={(patch) => controller.updateSettings(patch)}
+      onChangeMasterPassword={(payload) => controller.changeMasterPassword(payload)}
+      onDeleteAccount={(payload) => controller.deleteAccount(payload)}
+      renderWatchtowerTab={() => (
+        <WatchtowerDashboard
+          items={snapshot.items}
+          isOnline={snapshot.isOnline}
+          onCheckHibpPrefix={(prefix5) => controller.checkHibpPrefix(prefix5)}
+        />
+      )}
+      renderImportExportTab={() => (
+        <ImportExportWizard
+          vaultId={snapshot.accountMeta!.personalVaultId}
+          email={snapshot.accountMeta!.email}
+          currentKeys={snapshot.accountMeta!.keys}
+          items={snapshot.items}
+          folders={snapshot.folders}
+          tags={snapshot.tags}
+          onImportVault={({ folders, tags, items }) =>
+            controller.importParsedVault(folders, items, tags)
+          }
+        />
+      )}
+      renderSecurity2faSlot={() => (
+        <div className="space-y-4">
+          <Security2FA
+            currentKeys={snapshot.accountMeta!.keys}
+            isOnline={snapshot.isOnline}
+            webauthnSupported={Boolean(platform.webauthn?.isSupported())}
+            onCopySecret={(_label, value) => controller.copySecret(value)}
+            handlers={{
+              setupTotp: () => api.setupTotp2fa(),
+              verifyTotp: (code) => api.verifyTotp2fa(code),
+              disableTotp: (payload) => api.disableTotp2fa(payload),
+              regenerateBackupCodes: (authKey) => api.regenerateBackupCodes(authKey),
+              listWebAuthn: () => api.listWebAuthnCredentials(),
+              getWebAuthnRegisterOptions: () => api.getWebAuthnRegisterOptions(),
+              createWebAuthnCredential: platform.webauthn
+                ? (opts) => platform.webauthn!.createCredential(opts)
+                : undefined,
+              verifyWebAuthnRegister: (payload) => api.verifyWebAuthnRegister(payload),
+              deleteWebAuthn: (id) => api.deleteWebAuthnCredential(id),
+            }}
+          />
+          <SessionsPanel
+            isOnline={snapshot.isOnline}
+            onListSessions={() => api.listSessions()}
+            onRevokeSession={(id) => api.revokeSession(id)}
+            onRevokeOtherSessions={() => api.revokeOtherSessions()}
+          />
+        </div>
+      )}
+      renderTotpSlot={(loginItem) =>
+        loginItem.totp ? (
+          <TotpDisplay
+            totp={loginItem.totp}
+            onCopySecret={(label, code) =>
+              controller.copySecret(code).then(() => {
+                notify(t("vault.copiedField", { field: label }), "success");
+              })
+            }
+          />
+        ) : null
+      }
+      renderVersionHistorySlot={(entry) => (
+        <ItemVersionsDrawer
+          entry={entry}
+          isOnline={snapshot.isOnline}
+          onLoadVersions={(e) => controller.decryptItemVersions(e.item)}
+          onRestoreVersion={(restored) => controller.restoreItemVersion(restored)}
+        />
+      )}
+    />
+  );
+}
+
+export function App() {
+  const { api, platform, controller } = useMemo(() => {
+    let ctrl: VaultController | null = null;
+    const apiClient = new VaultKeyApiClient({
+      onSessionExpired: () => {
+        void ctrl?.lock();
+      },
+    });
+    const webPlatform = createWebPlatformAdapter(apiClient);
+    ctrl = new VaultController(apiClient, webPlatform);
+    return { api: apiClient, platform: webPlatform, controller: ctrl };
+  }, []);
+
+  const snapshot = useVaultController(controller);
+
+  useEffect(() => {
+    void controller.initialize();
+    return () => controller.dispose();
+  }, [controller]);
+
+  return (
+    <ThemeProvider
+      theme={snapshot.settings.theme}
+      onThemeChange={(theme) => void controller.updateSettings({ theme })}
+    >
+      <I18nProvider
+        locale={snapshot.settings.locale}
+        onLocaleChange={(locale) => void controller.updateSettings({ locale })}
+      >
+        <ToastProvider>
+          <VaultKeyWebContent api={api} platform={platform} controller={controller} />
+        </ToastProvider>
+      </I18nProvider>
+    </ThemeProvider>
+  );
+}
+
+export default App;

@@ -1,0 +1,46 @@
+# Dependencies & package manager caches
+node_modules
+**/node_modules
+.pnpm-store
+
+# Version control & editor/IDE files
+.git
+.gitignore
+.github
+.vscode
+.idea
+
+# Build outputs & Turbo cache
+dist
+**/dist
+build
+**/build
+out
+.turbo
+**/.turbo
+*.tsbuildinfo
+
+# Rust / Tauri desktop artifacts (not needed in server/web containers)
+target
+apps/desktop/src-tauri/target
+apps/desktop/src-tauri/gen
+
+# Environment & local secrets (keep .env.example)
+.env
+.env.*
+!.env.example
+
+# Test, coverage & logs
+coverage
+playwright-report
+test-results
+blob-report
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS & docs
+.DS_Store
+Thumbs.db
+docs
+README.md

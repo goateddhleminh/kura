@@ -1,0 +1,4 @@
+url,username,password,totp,extra,name,grouping,fav
+https://lp.example.com,lp-user,Lp!Synthetic#123,JBSWY3DPEHPK3PXP,"Synthetic LP note",LastPass Portal,Work\Infra,1
+http://sn,,,"","Synthetic secure note content
+Second line",LP Secure Note,Personal,0

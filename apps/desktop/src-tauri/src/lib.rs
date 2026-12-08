@@ -1,0 +1,292 @@
+pub mod clipboard;
+pub mod crypto;
+pub mod db;
+pub mod hello;
+pub mod secrets;
+pub mod session;
+pub mod window_sec;
+
+use crate::db::{
+    CachedAccountMetaRecord, DbState, EncryptedCachedEntity, EncryptedPendingMutation,
+};
+use crate::hello::{now_epoch_secs, HelloState, HelloVerifier, WindowsHelloVerifier};
+use crate::secrets::{SecretStore, WindowsKeyringBackend};
+use crate::window_sec::WindowSecurityState;
+use tauri::{AppHandle, Manager, State, WebviewWindow};
+use zeroize::Zeroizing;
+
+#[tauri::command]
+fn db_save_account_meta(
+    db: State<'_, DbState>,
+    meta: CachedAccountMetaRecord,
+) -> Result<(), String> {
+    db.save_account_meta(&meta)
+}
+
+#[tauri::command]
+fn db_load_account_meta(db: State<'_, DbState>) -> Result<Option<CachedAccountMetaRecord>, String> {
+    db.load_account_meta()
+}
+
+#[tauri::command]
+fn db_save_entities(
+    db: State<'_, DbState>,
+    entities: Vec<EncryptedCachedEntity>,
+) -> Result<(), String> {
+    db.save_entities(&entities)
+}
+
+#[tauri::command]
+fn db_load_entities(
+    db: State<'_, DbState>,
+    vault_id: String,
+) -> Result<Vec<EncryptedCachedEntity>, String> {
+    db.load_entities(&vault_id)
+}
+
+#[tauri::command]
+fn db_delete_entity(
+    db: State<'_, DbState>,
+    vault_id: String,
+    entity_kind: String,
+    id: String,
+) -> Result<(), String> {
+    db.delete_entity(&vault_id, &entity_kind, &id)
+}
+
+#[tauri::command]
+fn db_save_pending_mutation(
+    db: State<'_, DbState>,
+    mutation: EncryptedPendingMutation,
+) -> Result<(), String> {
+    db.save_pending_mutation(&mutation)
+}
+
+#[tauri::command]
+fn db_load_pending_mutations(
+    db: State<'_, DbState>,
+    vault_id: String,
+) -> Result<Vec<EncryptedPendingMutation>, String> {
+    db.load_pending_mutations(&vault_id)
+}
+
+#[tauri::command]
+fn db_remove_pending_mutation(db: State<'_, DbState>, mutation_id: String) -> Result<(), String> {
+    db.remove_pending_mutation(&mutation_id)
+}
+
+#[tauri::command]
+fn db_replace_pending_mutations(
+    db: State<'_, DbState>,
+    vault_id: String,
+    mutations: Vec<EncryptedPendingMutation>,
+) -> Result<(), String> {
+    db.replace_pending_mutations(&vault_id, &mutations)
+}
+
+#[tauri::command]
+fn db_save_setting(db: State<'_, DbState>, key: String, value_json: String) -> Result<(), String> {
+    db.save_setting(&key, &value_json)
+}
+
+#[tauri::command]
+fn db_load_setting(db: State<'_, DbState>, key: String) -> Result<Option<String>, String> {
+    db.load_setting(&key)
+}
+
+#[tauri::command]
+fn db_clear_vault_data(db: State<'_, DbState>) -> Result<(), String> {
+    db.clear_vault_data()
+}
+
+#[tauri::command]
+fn db_clear_all(
+    db: State<'_, DbState>,
+    secrets: State<'_, SecretStore<WindowsKeyringBackend>>,
+    hello: State<'_, HelloState>,
+) -> Result<(), String> {
+    let _ = secrets.clear_refresh_token();
+    let _ = hello.disable_quick_unlock(&db, &secrets);
+    db.clear_all()
+}
+
+#[tauri::command]
+fn secret_save_refresh_token(
+    secrets: State<'_, SecretStore<WindowsKeyringBackend>>,
+    token: String,
+) -> Result<(), String> {
+    secrets.save_refresh_token(&token)
+}
+
+#[tauri::command]
+fn secret_load_refresh_token(
+    secrets: State<'_, SecretStore<WindowsKeyringBackend>>,
+) -> Result<Option<String>, String> {
+    secrets.load_refresh_token()
+}
+
+#[tauri::command]
+fn secret_clear_refresh_token(
+    secrets: State<'_, SecretStore<WindowsKeyringBackend>>,
+) -> Result<(), String> {
+    secrets.clear_refresh_token()
+}
+
+#[tauri::command]
+fn hello_is_available() -> bool {
+    WindowsHelloVerifier.is_available()
+}
+
+#[tauri::command]
+fn hello_is_enabled(db: State<'_, DbState>) -> Result<bool, String> {
+    Ok(db.load_quick_unlock_meta()?.enabled)
+}
+
+#[tauri::command]
+fn hello_requires_master_password(
+    db: State<'_, DbState>,
+    hello: State<'_, HelloState>,
+) -> Result<bool, String> {
+    let allowed = hello.is_quick_unlock_allowed_now(&db, now_epoch_secs())?;
+    Ok(!allowed)
+}
+
+#[tauri::command]
+fn hello_mark_master_unlocked(
+    db: State<'_, DbState>,
+    hello: State<'_, HelloState>,
+) -> Result<(), String> {
+    hello.mark_master_unlocked(&db, now_epoch_secs())
+}
+
+#[tauri::command]
+fn hello_enable_quick_unlock(
+    db: State<'_, DbState>,
+    secrets: State<'_, SecretStore<WindowsKeyringBackend>>,
+    hello: State<'_, HelloState>,
+    vault_key: Vec<u8>,
+) -> Result<(), String> {
+    let vk = Zeroizing::new(vault_key);
+    hello.enable_quick_unlock(&db, &secrets, &vk, now_epoch_secs())
+}
+
+#[tauri::command]
+fn hello_disable_quick_unlock(
+    db: State<'_, DbState>,
+    secrets: State<'_, SecretStore<WindowsKeyringBackend>>,
+    hello: State<'_, HelloState>,
+) -> Result<(), String> {
+    hello.disable_quick_unlock(&db, &secrets)
+}
+
+#[tauri::command]
+fn hello_quick_unlock(
+    db: State<'_, DbState>,
+    secrets: State<'_, SecretStore<WindowsKeyringBackend>>,
+    hello: State<'_, HelloState>,
+    prompt: Option<String>,
+) -> Result<Vec<u8>, String> {
+    let prompt_text = prompt.unwrap_or_else(|| "Unlock your VaultKey vault".to_string());
+    let vk = hello.quick_unlock(
+        &db,
+        &secrets,
+        &WindowsHelloVerifier,
+        &prompt_text,
+        now_epoch_secs(),
+    )?;
+    Ok(vk.to_vec())
+}
+
+#[tauri::command]
+fn window_set_screen_capture_protection(
+    window: WebviewWindow,
+    win_sec: State<'_, WindowSecurityState>,
+    enabled: bool,
+) -> Result<(), String> {
+    win_sec.set_enabled(&window, enabled)
+}
+
+#[tauri::command]
+fn window_get_screen_capture_protection(win_sec: State<'_, WindowSecurityState>) -> bool {
+    win_sec.is_enabled()
+}
+
+#[tauri::command]
+fn clipboard_copy_secret(text: String) -> Result<String, String> {
+    clipboard::copy_secret_and_digest(&text)
+}
+
+#[tauri::command]
+fn clipboard_clear_if_unchanged(expected_digest: String) -> Result<bool, String> {
+    clipboard::clear_clipboard_if_digest_matches(&expected_digest)
+}
+
+#[tauri::command]
+fn get_device_info() -> serde_json::Value {
+    let hostname = std::env::var("COMPUTERNAME").unwrap_or_else(|_| "Windows Desktop".to_string());
+    serde_json::json!({
+        "deviceName": format!("VaultKey Desktop ({hostname})"),
+        "platformName": std::env::consts::OS,
+    })
+}
+
+fn setup_app(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+    let data_dir = app.path().app_local_data_dir()?;
+    let db_path = data_dir.join("vaultkey-cache.db");
+    let db_state = DbState::open(&db_path).map_err(|e| format!("DB init failed: {e}"))?;
+
+    app.manage(db_state);
+    app.manage(SecretStore::default());
+    app.manage(HelloState::default());
+    app.manage(WindowSecurityState::default());
+
+    // Devtools strictly disabled in release builds
+    #[cfg(debug_assertions)]
+    {
+        if let Some(win) = app.get_webview_window("main") {
+            let _ = win;
+        }
+    }
+
+    session::start_session_monitor(app.clone());
+    Ok(())
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .setup(|app| setup_app(app.handle()))
+        .invoke_handler(tauri::generate_handler![
+            db_save_account_meta,
+            db_load_account_meta,
+            db_save_entities,
+            db_load_entities,
+            db_delete_entity,
+            db_save_pending_mutation,
+            db_load_pending_mutations,
+            db_remove_pending_mutation,
+            db_replace_pending_mutations,
+            db_save_setting,
+            db_load_setting,
+            db_clear_vault_data,
+            db_clear_all,
+            secret_save_refresh_token,
+            secret_load_refresh_token,
+            secret_clear_refresh_token,
+            hello_is_available,
+            hello_is_enabled,
+            hello_requires_master_password,
+            hello_mark_master_unlocked,
+            hello_enable_quick_unlock,
+            hello_disable_quick_unlock,
+            hello_quick_unlock,
+            window_set_screen_capture_protection,
+            window_get_screen_capture_protection,
+            clipboard_copy_secret,
+            clipboard_clear_if_unchanged,
+            get_device_info,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running VaultKey Desktop");
+}

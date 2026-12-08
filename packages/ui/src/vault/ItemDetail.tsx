@@ -1,0 +1,586 @@
+import type { LoginItem, VaultItem } from "@vaultkey/core";
+import {
+  Copy,
+  Edit3,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  Folder as FolderIcon,
+  RotateCcw,
+  ShieldCheck,
+  Star,
+  Tag as TagIcon,
+  Trash2,
+} from "lucide-react";
+import React, { useState } from "react";
+import { Badge, Button } from "../components/index.js";
+import { useTranslation } from "../i18n/I18nProvider.js";
+import type { ClipboardStatus, FaviconAdapter } from "../platform/types.js";
+import { ConflictBanner } from "./ConflictBanner.js";
+import { ItemIcon } from "./ItemIcon.js";
+import {
+  isSafeExternalUrl,
+  type DecryptedFolderEntry,
+  type DecryptedItemEntry,
+  type DecryptedTagEntry,
+} from "./types.js";
+
+export interface ItemDetailProps {
+  entry: DecryptedItemEntry | null;
+  allItems: DecryptedItemEntry[];
+  folders: DecryptedFolderEntry[];
+  tags: DecryptedTagEntry[];
+  clipboardStatus: ClipboardStatus;
+  faviconAdapter?: FaviconAdapter;
+  onCopySecret: (label: string, value: string) => Promise<void> | void;
+  onToggleFavorite: (entry: DecryptedItemEntry) => Promise<void> | void;
+  onEdit: (entry: DecryptedItemEntry) => void;
+  onMoveToTrash: (entry: DecryptedItemEntry) => Promise<void> | void;
+  onRestore: (entry: DecryptedItemEntry) => Promise<void> | void;
+  onPermanentDelete: (entry: DecryptedItemEntry) => Promise<void> | void;
+  onKeepConflictBoth: (item: VaultItem) => Promise<void> | void;
+  onDiscardConflictCopy: (item: VaultItem) => Promise<void> | void;
+  renderTotpSlot?: (item: LoginItem) => React.ReactNode;
+  renderVersionHistorySlot?: (entry: DecryptedItemEntry) => React.ReactNode;
+}
+
+/**
+ * Character-class colored mono rendering for revealed secrets so digits (0 vs O)
+ * and symbols stand out cleanly without changing the underlying clipboard string.
+ */
+function SecretCharacters({ value }: { value: string }) {
+  return (
+    <span className="vk-mono break-all text-[13.5px] leading-relaxed">
+      {Array.from(value).map((ch, idx) => {
+        if (ch >= "0" && ch <= "9") {
+          return (
+            <span key={idx} className="font-medium text-[var(--vk-pw-digit)]">
+              {ch}
+            </span>
+          );
+        }
+        if (/[^a-zA-Z0-9\s]/.test(ch)) {
+          return (
+            <span key={idx} className="font-medium text-[var(--vk-pw-symbol)]">
+              {ch}
+            </span>
+          );
+        }
+        return <React.Fragment key={idx}>{ch}</React.Fragment>;
+      })}
+    </span>
+  );
+}
+
+interface FieldRowProps {
+  label: string;
+  value: string;
+  secret?: boolean;
+  href?: string;
+  multiline?: boolean;
+  onCopy?: () => void;
+}
+
+function FieldRow({
+  label,
+  value,
+  secret = false,
+  href,
+  multiline = false,
+  onCopy,
+}: FieldRowProps) {
+  const { t } = useTranslation();
+  const [revealed, setRevealed] = useState(false);
+
+  if (!value) return null;
+
+  return (
+    <div className="grid grid-cols-1 items-start gap-2 border-b border-[var(--vk-border)] py-3.5 sm:grid-cols-[124px_1fr_auto] sm:items-center sm:gap-3.5">
+      <div className="text-xs font-medium text-[var(--vk-fg-subtle)]">{label}</div>
+
+      <div className="min-w-0">
+        {multiline ? (
+          <div className="whitespace-pre-wrap break-words text-[13.5px] leading-relaxed text-[var(--vk-fg)]">
+            {value}
+          </div>
+        ) : secret ? (
+          revealed ? (
+            <SecretCharacters value={value} />
+          ) : (
+            <span className="vk-mono text-sm tracking-[0.18em] text-[var(--vk-fg-muted)]">
+              {"•".repeat(Math.min(16, Math.max(8, value.length)))}
+            </span>
+          )
+        ) : (
+          <div className="break-all text-[13.5px] text-[var(--vk-fg)]">{value}</div>
+        )}
+      </div>
+
+      <div className="flex shrink-0 items-center gap-1">
+        {secret ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            aria-label={revealed ? t("app.hide") : t("app.reveal")}
+            onClick={() => setRevealed((v) => !v)}
+          >
+            {revealed ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </Button>
+        ) : null}
+        {href && isSafeExternalUrl(href) ? (
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t("vault.openUrl")}
+            title={t("vault.openUrl")}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--vk-fg-muted)] transition-colors duration-150 hover:bg-[var(--vk-surface-hover)] hover:text-[var(--vk-fg)]"
+          >
+            <ExternalLink className="h-4 w-4" />
+          </a>
+        ) : null}
+        {onCopy ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            aria-label={`${t("app.copy")} ${label}`}
+            onClick={onCopy}
+          >
+            <Copy className="h-4 w-4" />
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export function ItemDetail({
+  entry,
+  allItems,
+  folders,
+  tags,
+  clipboardStatus,
+  faviconAdapter,
+  onCopySecret,
+  onToggleFavorite,
+  onEdit,
+  onMoveToTrash,
+  onRestore,
+  onPermanentDelete,
+  onKeepConflictBoth,
+  onDiscardConflictCopy,
+  renderTotpSlot,
+  renderVersionHistorySlot,
+}: ItemDetailProps) {
+  const { t } = useTranslation();
+
+  if (!entry) {
+    return (
+      <div className="flex h-full items-center justify-center p-8 text-center">
+        <div className="max-w-sm space-y-4">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--vk-border)] bg-[var(--vk-bg-subtle)] text-[var(--vk-fg-subtle)]">
+            <ShieldCheck className="h-5 w-5" />
+          </div>
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-[var(--vk-fg)]">{t("vault.selectItemPrompt")}</p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1 text-xs text-[var(--vk-fg-subtle)]">
+            <span className="inline-flex items-center gap-1.5">
+              <kbd className="vk-mono rounded border border-[var(--vk-border-strong)] bg-[var(--vk-bg-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--vk-fg-muted)]">
+                Ctrl+K
+              </kbd>
+              <span>Search</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <kbd className="vk-mono rounded border border-[var(--vk-border-strong)] bg-[var(--vk-bg-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--vk-fg-muted)]">
+                Ctrl+N
+              </kbd>
+              <span>{t("vault.newItem")}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <kbd className="vk-mono rounded border border-[var(--vk-border-strong)] bg-[var(--vk-bg-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--vk-fg-muted)]">
+                Ctrl+L
+              </kbd>
+              <span>{t("auth.lockVault")}</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const { item } = entry;
+  const folderName = item.folderId
+    ? folders.find((f) => f.folder.id === item.folderId)?.folder.name
+    : null;
+  const itemTags = item.tagIds
+    .map((id) => tags.find((tg) => tg.tag.id === id)?.tag)
+    .filter((tg): tg is NonNullable<typeof tg> => Boolean(tg));
+
+  const originalConflictItem = item.conflictOf
+    ? allItems.find((e) => e.item.id === item.conflictOf)?.item
+    : undefined;
+
+  return (
+    <div className="h-full overflow-y-auto px-5 py-6 lg:px-9">
+      <div className="mx-auto max-w-2xl">
+        {entry.deletedAt ? (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--vk-danger)]/35 bg-[var(--vk-danger-soft)] p-4">
+            <div>
+              <h3 className="text-sm font-semibold text-[var(--vk-fg)]">
+                {t("vault.trashBannerTitle")}
+              </h3>
+              <p className="mt-0.5 text-xs text-[var(--vk-fg-muted)]">
+                {t("vault.trashBannerDescription")}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => void onRestore(entry)}
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                {t("vault.restoreItem")}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="danger"
+                onClick={() => void onPermanentDelete(entry)}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {t("vault.deletePermanently")}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        {item.conflictOf ? (
+          <ConflictBanner
+            conflictItem={item}
+            originalItem={originalConflictItem}
+            onKeepBoth={onKeepConflictBoth}
+            onDiscardCopy={onDiscardConflictCopy}
+          />
+        ) : null}
+
+        {/* Item Header */}
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--vk-border)] pb-5">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <ItemIcon item={item} faviconAdapter={faviconAdapter} size="md" />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="break-words text-xl font-semibold tracking-tight text-[var(--vk-fg)]">
+                  {item.name}
+                </h2>
+                <Badge>{t(`vault.itemTypes.${item.type}`)}</Badge>
+              </div>
+              {folderName || itemTags.length > 0 ? (
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[var(--vk-fg-muted)]">
+                  {folderName ? (
+                    <span className="inline-flex items-center gap-1 rounded-md border border-[var(--vk-border)] bg-[var(--vk-bg-subtle)] px-2 py-0.5 text-[11px]">
+                      <FolderIcon className="h-3 w-3 text-[var(--vk-fg-subtle)]" />
+                      {folderName}
+                    </span>
+                  ) : null}
+                  {itemTags.map((tg) => (
+                    <Badge key={tg.id} variant="muted" className="text-[11px]">
+                      <TagIcon className="h-2.5 w-2.5" />
+                      {tg.name}
+                    </Badge>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {clipboardStatus.active ? (
+              <Badge variant="accent" data-testid="clipboard-countdown">
+                {t("vault.clipboardCountdown", {
+                  seconds: clipboardStatus.remainingSeconds,
+                })}
+              </Badge>
+            ) : null}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={t("vault.favoriteToggle")}
+              onClick={() => void onToggleFavorite(entry)}
+            >
+              <Star
+                className={item.favorite ? "h-4 w-4 fill-amber-400 text-amber-500" : "h-4 w-4"}
+              />
+            </Button>
+            {!entry.deletedAt ? (
+              <>
+                <Button type="button" variant="secondary" size="sm" onClick={() => onEdit(entry)}>
+                  <Edit3 className="h-3.5 w-3.5" />
+                  {t("app.edit")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t("vault.moveToTrash")}
+                  onClick={() => void onMoveToTrash(entry)}
+                >
+                  <Trash2 className="h-4 w-4 text-[var(--vk-danger)]" />
+                </Button>
+              </>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Flat Hairline-Ruled Secret Ledger (no nested cards) */}
+        <div className="mt-2">
+          {item.type === "login" ? (
+            <>
+              <FieldRow
+                key={`${item.id}:username`}
+                label={t("vault.fields.username")}
+                value={item.username}
+                onCopy={() => void onCopySecret(t("vault.fields.username"), item.username)}
+              />
+              <FieldRow
+                key={`${item.id}:password`}
+                label={t("vault.fields.password")}
+                value={item.password}
+                secret
+                onCopy={() => void onCopySecret(t("vault.fields.password"), item.password)}
+              />
+              {item.totp && renderTotpSlot ? (
+                renderTotpSlot(item)
+              ) : item.totp ? (
+                <FieldRow
+                  key={`${item.id}:totp`}
+                  label={t("vault.fields.totp")}
+                  value={item.totp}
+                  secret
+                  onCopy={() => void onCopySecret(t("vault.fields.totp"), item.totp ?? "")}
+                />
+              ) : null}
+              {item.urls.map((url, idx) => (
+                <FieldRow
+                  key={`${item.id}:url:${url}-${idx}`}
+                  label={`${t("vault.fields.urls")} ${item.urls.length > 1 ? idx + 1 : ""}`.trim()}
+                  value={url}
+                  href={url}
+                  onCopy={() => void onCopySecret("URL", url)}
+                />
+              ))}
+            </>
+          ) : null}
+
+          {item.type === "card" ? (
+            <>
+              <FieldRow
+                key={`${item.id}:cardholderName`}
+                label={t("vault.fields.cardholderName")}
+                value={item.cardholderName}
+                onCopy={() =>
+                  void onCopySecret(t("vault.fields.cardholderName"), item.cardholderName)
+                }
+              />
+              <FieldRow
+                key={`${item.id}:cardNumber`}
+                label={t("vault.fields.cardNumber")}
+                value={item.cardNumber}
+                secret
+                onCopy={() => void onCopySecret(t("vault.fields.cardNumber"), item.cardNumber)}
+              />
+              <FieldRow
+                key={`${item.id}:expiry`}
+                label={t("vault.fields.expiryMonth")}
+                value={
+                  item.expiryMonth && item.expiryYear
+                    ? `${item.expiryMonth}/${item.expiryYear}`
+                    : item.expiryMonth || item.expiryYear
+                }
+              />
+              <FieldRow
+                key={`${item.id}:cvc`}
+                label={t("vault.fields.cvc")}
+                value={item.cvc}
+                secret
+                onCopy={() => void onCopySecret(t("vault.fields.cvc"), item.cvc)}
+              />
+              <FieldRow
+                key={`${item.id}:pin`}
+                label={t("vault.fields.pin")}
+                value={item.pin}
+                secret
+                onCopy={() => void onCopySecret(t("vault.fields.pin"), item.pin)}
+              />
+              <FieldRow
+                key={`${item.id}:zipCode`}
+                label={t("vault.fields.zipCode")}
+                value={item.zipCode}
+              />
+            </>
+          ) : null}
+
+          {item.type === "note" ? (
+            <FieldRow
+              key={`${item.id}:content`}
+              label={t("vault.fields.content")}
+              value={item.content}
+              multiline
+              onCopy={() => void onCopySecret(t("vault.fields.content"), item.content)}
+            />
+          ) : null}
+
+          {item.type === "identity" ? (
+            <>
+              <FieldRow
+                key={`${item.id}:fullName`}
+                label={t("vault.fields.fullName")}
+                value={item.fullName}
+                onCopy={() => void onCopySecret(t("vault.fields.fullName"), item.fullName)}
+              />
+              <FieldRow
+                key={`${item.id}:email`}
+                label={t("vault.fields.email")}
+                value={item.email}
+                onCopy={() => void onCopySecret(t("vault.fields.email"), item.email)}
+              />
+              <FieldRow
+                key={`${item.id}:phoneNumber`}
+                label={t("vault.fields.phoneNumber")}
+                value={item.phoneNumber}
+                onCopy={() => void onCopySecret(t("vault.fields.phoneNumber"), item.phoneNumber)}
+              />
+              <FieldRow
+                key={`${item.id}:address1`}
+                label={t("vault.fields.address1")}
+                value={item.address1}
+              />
+              <FieldRow
+                key={`${item.id}:address2`}
+                label={t("vault.fields.address2")}
+                value={item.address2}
+              />
+              <FieldRow
+                key={`${item.id}:city`}
+                label={t("vault.fields.city")}
+                value={[item.city, item.state, item.zipCode].filter(Boolean).join(", ")}
+              />
+              <FieldRow
+                key={`${item.id}:country`}
+                label={t("vault.fields.country")}
+                value={item.country}
+              />
+            </>
+          ) : null}
+
+          {item.type === "wifi" ? (
+            <>
+              <FieldRow
+                key={`${item.id}:ssid`}
+                label={t("vault.fields.ssid")}
+                value={item.ssid}
+                onCopy={() => void onCopySecret(t("vault.fields.ssid"), item.ssid)}
+              />
+              <FieldRow
+                key={`${item.id}:wifiPassword`}
+                label={t("vault.fields.password")}
+                value={item.password}
+                secret
+                onCopy={() => void onCopySecret(t("vault.fields.password"), item.password)}
+              />
+              <FieldRow
+                key={`${item.id}:securityType`}
+                label={t("vault.fields.securityType")}
+                value={item.securityType}
+              />
+            </>
+          ) : null}
+
+          {item.type === "license" ? (
+            <>
+              <FieldRow
+                key={`${item.id}:softwareName`}
+                label={t("vault.fields.softwareName")}
+                value={item.softwareName}
+              />
+              <FieldRow
+                key={`${item.id}:licenseKey`}
+                label={t("vault.fields.licenseKey")}
+                value={item.licenseKey}
+                secret
+                onCopy={() => void onCopySecret(t("vault.fields.licenseKey"), item.licenseKey)}
+              />
+              <FieldRow
+                key={`${item.id}:licensedTo`}
+                label={t("vault.fields.licensedTo")}
+                value={item.licensedTo}
+              />
+              <FieldRow
+                key={`${item.id}:licenseEmail`}
+                label={t("vault.fields.email")}
+                value={item.email}
+              />
+              <FieldRow
+                key={`${item.id}:version`}
+                label={t("vault.fields.version")}
+                value={item.version}
+              />
+              <FieldRow
+                key={`${item.id}:expiresAt`}
+                label={t("vault.fields.expiresAt")}
+                value={item.expiresAt}
+              />
+            </>
+          ) : null}
+
+          {item.customFields.length > 0 ? (
+            <div className="pt-5">
+              <div className="mb-1 text-xs font-semibold text-[var(--vk-fg-muted)]">
+                {t("vault.customFields")}
+              </div>
+              {item.customFields.map((cf) => (
+                <FieldRow
+                  key={`${item.id}:cf:${cf.id}`}
+                  label={cf.label || "Field"}
+                  value={cf.value}
+                  secret={cf.type === "hidden"}
+                  href={cf.type === "url" ? cf.value : undefined}
+                  onCopy={() => void onCopySecret(cf.label || "Field", cf.value)}
+                />
+              ))}
+            </div>
+          ) : null}
+
+          {item.note ? (
+            <FieldRow
+              key={`${item.id}:note`}
+              label={t("vault.notes")}
+              value={item.note}
+              multiline
+              onCopy={() => void onCopySecret(t("vault.notes"), item.note)}
+            />
+          ) : null}
+        </div>
+
+        {renderVersionHistorySlot ? (
+          <div className="mt-6">{renderVersionHistorySlot(entry)}</div>
+        ) : null}
+
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--vk-border)] bg-[var(--vk-bg-subtle)] px-3.5 py-2.5 text-[11px] text-[var(--vk-fg-subtle)] vk-tabular">
+          <div className="flex flex-wrap items-center gap-4">
+            <span>Created {new Date(item.createdAt).toLocaleString()}</span>
+            <span>Updated {new Date(item.updatedAt).toLocaleString()}</span>
+          </div>
+          <span className="font-medium text-[var(--vk-fg-muted)]">Rev {entry.revision}</span>
+        </div>
+      </div>
+    </div>
+  );
+}

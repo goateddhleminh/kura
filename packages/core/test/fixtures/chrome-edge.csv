@@ -1,0 +1,5 @@
+name,url,username,password,note
+Example Mail,https://mail.example.com/login,alice@example.com,Alice!Mail#2026,Primary synthetic mailbox
+Dev Portal,http://localhost:8080,dev-admin,Dev!Admin#99,"Multiline
+browser note"
+,https://no-name.example.org,noname,NoName!Pass1,
