@@ -24,6 +24,7 @@ import { useTranslation } from "../i18n/I18nProvider.js";
 import type { ClipboardStatus, FaviconAdapter } from "../platform/types.js";
 import { ConflictBanner } from "./ConflictBanner.js";
 import { ItemIcon } from "./ItemIcon.js";
+import { ItemImagesGallery } from "./ItemImagesSection.js";
 import {
   isSafeExternalUrl,
   type DecryptedFolderEntry,
@@ -381,6 +382,11 @@ export function ItemDetail({
             ) : null}
           </div>
         </div>
+
+        {/* Encrypted Account Screenshots & Inventory Preview */}
+        {item.images && item.images.length > 0 ? (
+          <ItemImagesGallery images={item.images} itemName={item.name} />
+        ) : null}
 
         {/* Flat Hairline-Ruled Secret Ledger */}
         <div className="mt-2">

@@ -11,7 +11,6 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "test:e2e": "pnpm --filter @vaultkey/web test:e2e",
     "format:check": "prettier --check .",
     "format:write": "prettier --write .",
     "db:migrate": "pnpm --filter @vaultkey/server prisma:migrate",

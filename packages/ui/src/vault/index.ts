@@ -4,6 +4,7 @@ export * from "./Sidebar.js";
 export * from "./ItemList.js";
 export * from "./ConflictBanner.js";
 export * from "./ItemDetail.js";
+export * from "./ItemImagesSection.js";
 export * from "./ItemEditor.js";
 export * from "./TotpDisplay.js";
 export * from "./ItemVersionsDrawer.js";

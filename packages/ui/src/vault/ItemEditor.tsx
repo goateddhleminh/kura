@@ -21,6 +21,7 @@ import {
 } from "../components/index.js";
 import { PasswordGeneratorPanel } from "../generator/PasswordGeneratorPanel.js";
 import { useTranslation } from "../i18n/I18nProvider.js";
+import { ItemImagesEditor } from "./ItemImagesSection.js";
 import type { DecryptedFolderEntry, DecryptedTagEntry } from "./types.js";
 
 const ITEM_TYPES: ItemType[] = ["login", "card", "note", "identity", "wifi", "license"];
@@ -139,6 +140,7 @@ export function ItemEditor({
       favorite: draft.favorite,
       note: draft.note,
       customFields: draft.customFields,
+      images: draft.images,
     });
   };
 
@@ -670,6 +672,13 @@ export function ItemEditor({
             </div>
           ) : null}
         </Card>
+
+        <ItemImagesEditor
+          images={draft.images ?? []}
+          onChange={(nextImages) =>
+            setDraft({ ...draft, images: nextImages.length > 0 ? nextImages : undefined })
+          }
+        />
 
         <Card className="p-4 space-y-3">
           <div className="flex items-center justify-between">

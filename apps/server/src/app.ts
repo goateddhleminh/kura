@@ -53,7 +53,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<BuiltApp>
   const app = Fastify({
     loggerInstance: logger,
     genReqId: () => randomUUID(),
-    bodyLimit: 5 * 1024 * 1024, // 5 MiB (supports bulk import <= 500 items)
+    bodyLimit: 12 * 1024 * 1024, // 12 MiB (supports bulk import + encrypted item screenshots)
     trustProxy: config.isProd,
   });
 

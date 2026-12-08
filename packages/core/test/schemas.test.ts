@@ -4,11 +4,17 @@ import {
   FolderSchema,
   KdfParamsSchema,
   LoginResponseSchema,
+  MAX_ITEM_IMAGES,
   RecoveryWrappedEnvelopeSchema,
   SyncResponseSchema,
   TagSchema,
+  VaultItemImageSchema,
   VaultItemSchema,
   WireEncryptedRecordSchema,
+  aadItem,
+  decryptJsonWireRecord,
+  encryptJsonWireRecord,
+  generateVaultKey,
 } from "../src/index.js";
 
 const VAULT_ID = "11111111-1111-4111-8111-111111111111";
@@ -240,5 +246,77 @@ describe("Schemas — Zod validation for items, folders, tags, envelopes, and AP
         purgedIds: { items: [], folders: [], tags: [] },
       }),
     ).not.toThrow();
+  });
+
+  it("validates encrypted account screenshots and rejects unsafe image data URIs", async () => {
+    const validPng =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+    const parsed = VaultItemSchema.parse({
+      id: "22222222-2222-4222-8222-222222222299",
+      vaultId: VAULT_ID,
+      folderId: null,
+      tagIds: [],
+      type: "login",
+      name: "Valorant Main Account",
+      username: "player_one",
+      password: "StrongGamePassword#2026!",
+      urls: [],
+      favorite: true,
+      note: "Radiant skins & battlepass",
+      customFields: [],
+      images: [
+        {
+          id: "img-1",
+          dataUrl: validPng,
+          caption: "Inventory skins & knives",
+          width: 1280,
+          height: 720,
+          addedAt: NOW,
+        },
+      ],
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
+    expect(parsed.images).toHaveLength(1);
+    expect(parsed.images?.[0]?.caption).toBe("Inventory skins & knives");
+
+    // Reject SVG and javascript URIs to prevent XSS inside image data URLs
+    expect(() =>
+      VaultItemImageSchema.parse({
+        id: "bad-svg",
+        dataUrl: "data:image/svg+xml;base64,PHN2ZyBvbmxvYWQ9YWxlcnQoMSk+PC9zdmc+",
+        caption: "XSS attempt",
+        addedAt: NOW,
+      }),
+    ).toThrow();
+    expect(() =>
+      VaultItemImageSchema.parse({
+        id: "bad-js",
+        dataUrl: "javascript:alert(1)",
+        caption: "XSS attempt",
+        addedAt: NOW,
+      }),
+    ).toThrow();
+
+    // Reject more than MAX_ITEM_IMAGES
+    const tooMany = Array.from({ length: MAX_ITEM_IMAGES + 1 }, (_, i) => ({
+      id: `img-${i}`,
+      dataUrl: validPng,
+      caption: "",
+      addedAt: NOW,
+    }));
+    expect(() => VaultItemSchema.parse({ ...parsed, images: tooMany })).toThrow();
+
+    // End-to-end client encryption round-trip: ciphertext must not contain caption or data URI
+    const vaultKey = generateVaultKey();
+    const aad = aadItem(VAULT_ID, parsed.id, parsed.type);
+    const wire = await encryptJsonWireRecord(parsed, vaultKey, aad);
+    expect(wire.encryptedBlob).not.toContain("Inventory skins");
+    expect(wire.encryptedBlob).not.toContain("data:image/png");
+
+    const decrypted = VaultItemSchema.parse(await decryptJsonWireRecord(wire, vaultKey, aad));
+    expect(decrypted.images?.[0]?.dataUrl).toBe(validPng);
+    expect(decrypted.images?.[0]?.caption).toBe("Inventory skins & knives");
   });
 });

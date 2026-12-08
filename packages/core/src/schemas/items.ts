@@ -15,6 +15,26 @@ export const CustomFieldSchema = z.object({
 });
 export type CustomField = z.infer<typeof CustomFieldSchema>;
 
+export const MAX_ITEM_IMAGES = 6;
+export const MAX_ITEM_IMAGE_DATA_URL_LENGTH = 700_000;
+
+export const VaultItemImageSchema = z.object({
+  id: z.string().min(1),
+  /** Client-compressed WebP/JPEG/PNG data URI stored inside the encrypted item blob. */
+  dataUrl: z
+    .string()
+    .max(MAX_ITEM_IMAGE_DATA_URL_LENGTH)
+    .refine(
+      (v) => /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(v),
+      "Only base64 WebP, JPEG, or PNG data URLs are allowed",
+    ),
+  caption: z.string().max(120).default(""),
+  width: z.number().int().positive().max(4096).optional(),
+  height: z.number().int().positive().max(4096).optional(),
+  addedAt: z.string().datetime(),
+});
+export type VaultItemImage = z.infer<typeof VaultItemImageSchema>;
+
 export const BaseItemFieldsSchema = z.object({
   id: z.string().uuid(),
   vaultId: z.string().uuid(),
@@ -24,6 +44,7 @@ export const BaseItemFieldsSchema = z.object({
   favorite: z.boolean().default(false),
   note: z.string().default(""),
   customFields: z.array(CustomFieldSchema).default([]),
+  images: z.array(VaultItemImageSchema).max(MAX_ITEM_IMAGES).optional(),
   conflictOf: z.string().uuid().optional(),
   conflictDetectedAt: z.string().datetime().optional(),
   createdAt: z.string().datetime(),

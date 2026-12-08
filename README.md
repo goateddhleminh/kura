@@ -1,253 +1,176 @@
-# VaultKey — Zero-Knowledge Password Manager
+# VaultKey — Zero-Knowledge Windows Password Manager & Multi-Account Game Vault
 
-**VaultKey** is an open, self-hostable, zero-knowledge password manager running as a **Windows desktop application** (`.exe` / `.msi` installer via Tauri v2) and a **React + TypeScript + Vite web app**, sharing one monorepo codebase and a hardened **Node.js + Fastify + Prisma + PostgreSQL / Supabase** backend.
+[![CI](https://github.com/goateddhleminh/vaultkey/actions/workflows/ci.yml/badge.svg)](https://github.com/goateddhleminh/vaultkey/actions/workflows/ci.yml)
+![Platform: Windows](<https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20(x64)-2563EB?style=flat-square>)
+![Framework: Tauri v2](https://img.shields.io/badge/Desktop-Tauri%20v2%20%2B%20Rust-0F172A?style=flat-square)
+![Crypto: Argon2id + XChaCha20-Poly1305](https://img.shields.io/badge/Crypto-Argon2id%20%2B%20XChaCha20--Poly1305-047857?style=flat-square)
+![Languages: EN & VI](https://img.shields.io/badge/i18n-English%20%2B%20Ti%E1%BA%BFng%20Vi%E1%BB%87t-4B5563?style=flat-square)
 
-All vault secrets—item titles, URLs, usernames, passwords, notes, payment cards, identities, Wi-Fi keys, software licenses, TOTP secrets, custom fields, folder names, and tag names—are encrypted client-side before leaving your device.
+**VaultKey** is a fast, open-source, **zero-knowledge password manager for Windows** (`.msi` / `.exe` native installer powered by **Tauri v2 + Rust**) designed for power users and **multi-account gamers**.
 
-> **Security Notice:** VaultKey uses standard audited cryptographic primitives, **but has not yet undergone an independent third-party cryptographic and application security audit.** Do not deploy to public production or rely on it as your sole store for critical credentials until an independent audit is completed. See [`docs/SECURITY.md`](docs/SECURITY.md).
+Unlike ordinary password managers, VaultKey lets you attach **end-to-end encrypted account screenshots** (inventory, skins, characters, ranks, rare items) directly to any login—complete with **cover thumbnails in the account list**, **caption search (`Ctrl+K`)**, and a **full-resolution lightbox viewer**. If you manage multiple game accounts (Valorant, Genshin Impact, Roblox, Steam, League of Legends, MMO alts), you can instantly see which account owns the items you want—**without logging into ten accounts first**.
+
+All vault data—usernames, passwords, URLs, notes, 2FA/TOTP keys, payment cards, Wi-Fi keys, custom fields, folder names, tags, and **every uploaded account screenshot**—is encrypted locally on your Windows PC before it ever touches disk or the sync server.
+
+> **Security Notice:** VaultKey uses audited cryptographic primitives (`libsodium` Argon2id, HKDF-SHA256, XChaCha20-Poly1305 / AES-256-GCM), **but has not yet undergone an independent third-party cryptographic and application security audit.** Do not rely on it as your sole store for mission-critical credentials in public production until an independent audit is completed. See [`docs/SECURITY.md`](docs/SECURITY.md).
+
+---
+
+## Why Choose VaultKey for Windows?
+
+### 1. Visual Account & Game Inventory Screenshots (Encrypted)
+
+- **Attach up to 6 screenshots per account** (`PNG`, `JPEG`, `WebP`) via file picker, drag-and-drop, or direct **`Ctrl+V` paste from Windows Snipping Tool (`Win+Shift+S`)**.
+- **At-a-glance cover thumbnails** right inside the middle account list so you recognize the right account immediately.
+- **Instant Lightbox inspection** with zoom and `←` / `→` keyboard navigation to verify skins, inventory slots, or gear.
+- **Search by screenshot caption** (`Ctrl+K`) — type `"Butterfly Knife"` or `"AR60"` to jump straight to that account.
+- **100% Zero-Knowledge:** Screenshots are resized/compressed client-side and encrypted inside the item's XChaCha20-Poly1305 ciphertext blob. Neither the sync server nor PostgreSQL ever sees a single plaintext pixel.
+
+### 2. Native Windows Desktop Performance & Hardening
+
+- **Windows-Only Native App (Tauri v2 + Rust):** Lightweight `.msi` and NSIS `-setup.exe` installers—no browser extension leak surface, no web portal exposed on the public internet.
+- **Offline-First Encrypted SQLite Cache:** Unlock, browse, search, view screenshots, and edit accounts offline; incremental sync merges changes cleanly when back online with non-destructive `(Conflict Copy)` preservation.
+- **Windows Hello & DPAPI:** Optional biometric/PIN quick-unlock protected by Windows Credential Manager / DPAPI (with cold-start & periodic master-password re-verification) plus `SetWindowDisplayAffinity` screen-capture protection.
+- **Auto-Clear Clipboard & Auto-Lock:** Automatically wipes copied passwords after 30 seconds (configurable) and locks on inactivity or Windows sleep/lock.
+
+### 3. Security Dashboard, 2FA & Seamless Migration
+
+- **Built-In Live TOTP Authenticator:** 6-digit 2FA codes with animated circular countdown rings and `otpauth://` URI support.
+- **Watchtower Security Audit:** Local in-memory scoring for weak, reused, old, and missing-2FA passwords, plus privacy-preserving **HaveIBeenPwned k-anonymity breach checks** (sends only the first 5 characters of the SHA-1 hash).
+- **One-Click Importers:** Import directly from **NordPass (26-column CSV with full UTF-8/Vietnamese support)**, **Bitwarden JSON**, **1Password CSV / `.1pux`**, **LastPass CSV**, and **Chrome / Edge / Firefox CSV**. Export to password-protected `.vaultkey.json` or formula-safe CSV.
+- **Refined Native Vault UI:** Quiet 3-pane desktop layout with Light & Dark themes, tactile spring micro-interactions (`prefers-reduced-motion` compliant), color-coded secret syntax (letters, digits, symbols), and **English + Vietnamese (`en` / `vi`)** localization.
+
+---
+
+## Feature Comparison
+
+| Capability                                        | VaultKey (Windows)                                       | Typical Cloud Password Managers          |
+| ------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------- |
+| Zero-knowledge Argon2id + XChaCha20-Poly1305      | Yes (client-side only)                                   | Varies                                   |
+| Encrypted account / game inventory screenshots    | **Yes (thumbnails, captions, lightbox, `Ctrl+V` paste)** | Paid tier or plain file attachments only |
+| Self-hostable PostgreSQL / Supabase sync backend  | **Yes (Docker Compose + Supabase RLS)**                  | Closed proprietary cloud                 |
+| Offline-first encrypted SQLite desktop cache      | **Yes (with conflict copy preservation)**                | Often read-only offline                  |
+| Windows Hello + DPAPI + Screen-capture block      | **Yes (native Rust/Win32)**                              | Limited                                  |
+| NordPass / Bitwarden / 1Password / Browser import | **Yes**                                                  | Partial                                  |
+
+---
+
+## Install on Windows
+
+### Option A: Download Pre-Built Installer (GitHub Actions Artifact / Release)
+
+1. Download either **`VaultKey_0.1.0_x64-setup.exe`** (NSIS installer) or **`VaultKey_0.1.0_x64_en-US.msi`** (MSI installer) from the latest successful **Build Windows Desktop Installer** workflow run or Releases page.
+2. Run the installer on **Windows 10 or Windows 11 (x64)**.
+3. Launch **VaultKey** from the Start Menu, sign up (save your printable **128-bit Recovery Key Emergency Kit PDF**), and start adding accounts & screenshots.
+
+### Option B: Build the Windows Installer Locally
+
+#### Prerequisites
+
+- **Node.js** `>= 22.0.0` & **pnpm** `12.18.0` (`corepack enable && corepack prepare pnpm@12.18.0 --activate`)
+- **Rust** stable toolchain via [rustup](https://rustup.rs/) (`x86_64-pc-windows-msvc` with Visual Studio Build Tools C++ workload, or `x86_64-pc-windows-gnu`)
+- **PostgreSQL 16+** (local install, Docker Compose, or managed **Supabase** project)
+
+```powershell
+# 1. Clone and install dependencies
+git clone https://github.com/goateddhleminh/vaultkey.git
+cd vaultkey
+pnpm install
+
+# 2. Build shared core & UI packages
+pnpm --filter @vaultkey/core build
+pnpm --filter @vaultkey/ui build
+
+# 3. Build native Windows .msi and -setup.exe installers
+pnpm --filter desktop tauri build
+```
+
+Installers are emitted under `apps/desktop/src-tauri/target/release/bundle/`:
+
+- `msi/VaultKey_0.1.0_x64_en-US.msi`
+- `nsis/VaultKey_0.1.0_x64-setup.exe`
+
+---
+
+## Self-Hosting the Sync Backend (Docker Compose or Supabase)
+
+VaultKey is a **Windows desktop-only client** paired with a hardened **Fastify + Prisma + PostgreSQL** ciphertext sync API (`/api/v1`).
+
+### Quick Local / Self-Hosted Stack (Docker Compose)
+
+```bash
+docker compose up --build -d
+# Sync API runs at http://localhost:3001/api/v1 (OpenAPI docs at /docs)
+# Mailpit email alert preview runs at http://localhost:8025
+```
+
+### Managed Supabase PostgreSQL Setup
+
+1. Copy `apps/server/.env.example` to `apps/server/.env` and set:
+   - `DATABASE_URL` — Supabase **Transaction Pooler** (`:6543` with `?pgbouncer=true&connection_limit=1&sslmode=require`)
+   - `DIRECT_URL` — Supabase **Direct / Session** URL (`:5432`) for Prisma migrations
+   - Strong random secrets for `JWT_ACCESS_SECRET`, `CSRF_SECRET`, `SERVER_PRELOGIN_SECRET`, and `APP_ENCRYPTION_KEY`
+2. Run migrations and apply PostgREST Row-Level Security lockdown:
+   ```bash
+   pnpm db:migrate
+   # Run apps/server/prisma/supabase-rls.sql in Supabase SQL Editor to block anon/authenticated PostgREST access
+   ```
+3. Start the sync server (`pnpm --filter @vaultkey/server dev`) and launch VaultKey Desktop (`pnpm --filter desktop tauri dev`).
 
 ---
 
 ## Architecture Overview
 
-VaultKey uses a `pnpm` + Turborepo monorepo:
-
 ```text
 vaultkey/
 ├── packages/
 │   ├── core/          # @vaultkey/core: Argon2id/HKDF/XChaCha20-Poly1305/AES-256-GCM,
-│   │                  # zod schemas, LWW+conflict sync, generator, TOTP, import/export
-│   └── ui/            # @vaultkey/ui: shared React 19 + Tailwind + Radix UI + EN/VI i18n
+│   │                  # Zod schemas (incl. encrypted VaultItemImage), LWW sync, generator, TOTP, importers
+│   └── ui/            # @vaultkey/ui: React 19 + Tailwind v4 + Radix UI + Framer Motion + EN/VI i18n
 ├── apps/
-│   ├── server/        # @vaultkey/server: Fastify REST /api/v1, Prisma ORM, PostgreSQL, OpenAPI
-│   ├── web/           # @vaultkey/web: Vite SPA + IndexedDB ciphertext cache + Playwright E2E
-│   └── desktop/       # desktop: Tauri v2 (Rust) + SQLite ciphertext cache + Windows Hello/DPAPI
+│   ├── desktop/       # Tauri v2 (Rust) Windows app, SQLite ciphertext cache, Windows Hello/DPAPI, MSI/NSIS
+│   └── server/        # Fastify 5 REST API (/api/v1), Prisma ORM, PostgreSQL/Supabase, OpenAPI
 ├── scripts/
-│   └── seed.ts        # Idempotent synthetic demo data seeder
+│   └── seed.ts        # Idempotent synthetic demo seeder
 └── docs/
     └── SECURITY.md    # Threat model, Mermaid key hierarchy, zero-knowledge boundaries
 ```
 
-### Key Capabilities
+### Keyboard Shortcuts
 
-- **Design System (`Refined Native Vault`):** Clean neutral-slate 3-pane master-detail UI with hairline-ruled secret ledgers, character-class color-coded password reveal, circular TOTP countdown ring, keyboard shortcuts (`Ctrl+K`, `Ctrl+N`, `Ctrl+C`, `Ctrl+L`), light + dark themes, and English + Vietnamese (`en`/`vi`) localization. See [`DESIGN.md`](DESIGN.md).
-- **Zero-Knowledge Cryptography:** Argon2id (`>= 64 MiB`, `t >= 3`, `p = 1`) -> 512-bit IKM -> HKDF-SHA256 split (`MasterKey` + `AuthKey`), 256-bit `VaultKey` using XChaCha20-Poly1305 (with AES-256-GCM support), and Crockford Base32 128-bit Recovery Key Emergency Kit PDF.
-- **Database & Managed Supabase Support:** Works out-of-the-box with local PostgreSQL, Docker Compose, or **Supabase PostgreSQL** (PgBouncer Transaction Pooler `DATABASE_URL` + Direct `DIRECT_URL` + included [`supabase-rls.sql`](apps/server/prisma/supabase-rls.sql) PostgREST lockdown).
-- **Auth & Hardening:** Anti-enumeration `prelogin`, rotating refresh token families with reuse detection, immediate session revocation, TOTP & WebAuthn 2FA + backup codes, CSRF double-submit cookies, CORS allowlist, Helmet CSP/HSTS, rate limiting + 15-minute lockout, and Pino secret redaction.
-- **Sync & Offline Support:** Monotonic `syncSeq` incremental `/api/v1/sync`, optimistic revision concurrency (`409 REVISION_CONFLICT`), non-destructive `(Conflict Copy)` preservation, encrypted IndexedDB cache (web), and encrypted SQLite cache (desktop).
-- **V2 Features:** Live TOTP authenticator, Watchtower dashboard (weak/reused/old/HIBP k-anonymity 5-char SHA-1 prefix), private SSRF-hardened favicon proxy, item version history, session management, email login alerts (Mailpit/SMTP or mock), Windows Hello quick-unlock (cold-start + N-day master password policy), and `SetWindowDisplayAffinity` screen-capture protection.
-- **Import / Export:** First-class 26-column NordPass CSV importer, Chrome/Edge/Firefox CSV, Bitwarden JSON, 1Password CSV / `.1pux`, LastPass CSV; password-protected `.vaultkey.json` and formula-safe plain CSV exports.
-
----
-
-## Prerequisites
-
-### Common (Web + Server)
-
-- **Node.js** `>= 22.0.0`
-- **pnpm** `12.18.0` (enable via `corepack enable && corepack prepare pnpm@12.18.0 --activate`)
-- **PostgreSQL** `16+` (local service or Docker)
-
-### Additional for Windows Desktop (Tauri v2)
-
-- **Rust** stable toolchain (`x86_64-pc-windows-msvc`) via [rustup](https://rustup.rs/)
-- **Visual Studio Build Tools / Community 2022** with _Desktop development with C++_ (MSVC linker + Windows SDK)
-- **Microsoft Edge WebView2 Runtime** (pre-installed on Windows 11)
-- **NSIS** and/or **WiX Toolset** (auto-fetched/cached by Tauri CLI during bundling)
+| Shortcut | Action                                                                                                         |
+| -------- | -------------------------------------------------------------------------------------------------------------- |
+| `Ctrl+K` | Focus instant client-side search (matches titles, usernames, notes, URLs, custom fields & screenshot captions) |
+| `Ctrl+N` | Create a new vault item                                                                                        |
+| `Ctrl+C` | Copy primary secret of the selected item (auto-clears clipboard)                                               |
+| `Ctrl+L` | Immediately lock vault & zeroize in-memory Vault Key                                                           |
+| `Ctrl+V` | Paste a screenshot directly inside the item editor's image section                                             |
 
 ---
 
-## Local Development
-
-### 1. Install Dependencies & Configure Environment
+## Development & Verification Commands
 
 ```bash
-pnpm install
-cp .env.example .env
-```
-
-Edit `.env` if your local PostgreSQL credentials or ports differ from the default:
-
-```env
-DATABASE_URL="postgresql://vaultkey:vaultkey_dev_password@localhost:5432/vaultkey?schema=public"
-```
-
-### 2. Initialize Database & Seed Synthetic Demo Data
-
-Ensure PostgreSQL is running, then generate the Prisma client, apply migrations, and optionally seed synthetic demo data:
-
-```bash
-pnpm --filter @vaultkey/core build
-pnpm --filter @vaultkey/server prisma:generate
-pnpm db:migrate
-pnpm db:seed
-```
-
-`pnpm db:seed` creates a purely synthetic demo account (`demo@vaultkey.local` / `Synthetic-Demo-Master-Key-2026!`) with encrypted folders, tags, and sample entries across all 6 item types. It is idempotent and safe to re-run.
-
-### 3. Run Development Servers
-
-Start the backend API (`http://localhost:3001`, OpenAPI docs at `http://localhost:3001/api/v1/docs`) and the Vite web SPA (`http://localhost:5173`, proxying `/api/*` to `http://localhost:3001`):
-
-```bash
-pnpm dev
-```
-
-Or run individual workspaces:
-
-```bash
-pnpm --filter @vaultkey/server dev
-pnpm --filter @vaultkey/web dev
-```
-
-To launch the Tauri desktop app in dev mode (against the running backend):
-
-```bash
-pnpm --filter desktop tauri dev
+pnpm format:check     # Verify Prettier formatting
+pnpm lint             # ESLint across all packages
+pnpm typecheck        # Strict TypeScript checks
+pnpm build            # Build @vaultkey/core, @vaultkey/ui, @vaultkey/server, and desktop frontend
+pnpm test             # Vitest unit, crypto, API integration & UI regression tests
+cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml   # Rust desktop security tests
+pnpm db:seed          # Seed synthetic demo vault items (no real credentials)
 ```
 
 ---
 
-## Building
+## Security Architecture Summary
 
-### Build Libraries, Server & Web SPA
-
-```bash
-pnpm build
-```
-
-Or build targets individually:
-
-```bash
-pnpm --filter @vaultkey/core build
-pnpm --filter @vaultkey/ui build
-pnpm --filter @vaultkey/server build
-pnpm --filter @vaultkey/web build
-```
-
-### Build Windows Desktop Installer (`.exe` / `.msi`)
-
-On Windows with the `x86_64-pc-windows-msvc` toolchain:
-
-```powershell
-# Recommended on multi-drive Windows setups to keep large Rust build artifacts off C:
-$env:CARGO_TARGET_DIR = "E:\cargo-target\vaultkey"
-pnpm --filter desktop tauri build
-```
-
-Installers are written under `$CARGO_TARGET_DIR\release\bundle\` (or `apps/desktop/src-tauri/target/release/bundle/`):
-
-- **NSIS Setup:** `bundle/nsis/VaultKey_0.1.0_x64-setup.exe`
-- **WiX MSI:** `bundle/msi/VaultKey_0.1.0_x64_en-US.msi`
-
-#### Windows Toolchain & Signing Notes
-
-- **MSVC vs GNU:** VaultKey's Rust backend links against Win32 DPAPI (`CryptProtectData`/`CryptUnprotectData`), Windows Hello (`UserConsentVerifier`), `WTSRegisterSessionNotification`, and WebView2 COM bindings via the `windows` crate. Use the **`x86_64-pc-windows-msvc`** toolchain (`rustup default stable-x86_64-pc-windows-msvc`); MinGW/GNU toolchains are unsupported for WinRT/Windows Hello APIs.
-- **Code Signing & Updater:** `apps/desktop/src-tauri/tauri.conf.json` ships with `certificateThumbprint: null`, `createUpdaterArtifacts: false`, and a placeholder `plugins.updater.pubkey` so local builds succeed without signing secrets. Before distributing installers, configure a valid EV/OV Authenticode certificate thumbprint, generate a real Minisign updater keypair (`pnpm --filter desktop tauri signer generate`), and host release manifests over HTTPS.
+- **Key Derivation:** Master Password + per-user random salt → **Argon2id** (`>= 64 MiB`, `t >= 3`, `p = 1`) → 512-bit output → **HKDF-SHA256** split into `MasterKey` (client-only) and `AuthKey` (Argon2id-hashed server-side).
+- **Item & Image Encryption:** Random 256-bit `VaultKey` encrypts every item—including attached screenshots—via **XChaCha20-Poly1305** (or AES-256-GCM) with unique random nonces and Associated Authenticated Data (`vaultId`, `itemId`).
+- **Password Rotation:** Changing the master password only re-wraps the `VaultKey` and revokes other sessions—no bulk item re-encryption needed.
+- **Full Threat Model & Diagrams:** See [`docs/SECURITY.md`](docs/SECURITY.md).
 
 ---
 
-## Supabase PostgreSQL Setup (Managed Cloud Database)
+## Keywords & Topics
 
-VaultKey supports **Supabase PostgreSQL** out of the box while preserving strict zero-knowledge login security.
-
-> **Why VaultKey does not send your Master Password to Supabase Auth:** Standard hosted auth APIs receive the user's plaintext password. To uphold VaultKey's zero-knowledge guarantee, the client derives `MasterKey` and `AuthKey` locally with Argon2id + HKDF, sends only `AuthKey` to VaultKey's Fastify `/api/v1/auth/*` endpoints (with anti-enumeration `prelogin`, Argon2id server hashing, TOTP/WebAuthn 2FA, and rotating refresh token families), and stores ciphertext in Supabase PostgreSQL.
-
-### Step-by-Step Supabase Configuration
-
-1. **Create a Supabase Project:** Go to [supabase.com](https://supabase.com), create a project, and save your database password.
-2. **Copy Both Connection Strings** (_Project Settings → Database → Connection String_):
-   - **`DATABASE_URL`** (Runtime — Transaction Pooler, port `6543`):
-     ```env
-     DATABASE_URL="postgresql://postgres.<PROJECT_REF>:<DB_PASSWORD>@aws-0-<REGION>.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=10&sslmode=require"
-     ```
-   - **`DIRECT_URL`** (Migrations — Direct Connection, port `5432`):
-     ```env
-     DIRECT_URL="postgresql://postgres:<DB_PASSWORD>@db.<PROJECT_REF>.supabase.co:5432/postgres?sslmode=require"
-     ```
-3. **Apply Prisma Migrations:**
-   ```bash
-   pnpm --filter @vaultkey/server prisma:generate
-   pnpm db:migrate
-   ```
-4. **Lock Down Supabase's Public Data API (Required):**
-   Open the **Supabase SQL Editor** and execute [`apps/server/prisma/supabase-rls.sql`](apps/server/prisma/supabase-rls.sql). This enables Row Level Security on all 16 tables with zero permissive policies for `anon`/`authenticated` and revokes direct PostgREST grants, ensuring only VaultKey's authenticated backend can query the database.
-5. **Optional — Seed Demo Data:**
-   ```bash
-   # Uses synthetic demo credentials by default (override via SEED_DEMO_PASSWORD if desired)
-   pnpm db:seed
-   ```
-
----
-
-## Self-Hosting & Docker Compose
-
-The repository includes a complete multi-container stack in `docker-compose.yml`:
-
-- `postgres` (`postgres:16-alpine`) with persistent `vaultkey_pgdata` volume
-- `mailpit` (`axllent/mailpit:latest`) catching SMTP login alert emails on port `1025` (Web UI on `http://localhost:8025`)
-- `server` (`apps/server/Dockerfile`, non-root `node` user, runs `prisma migrate deploy` on startup)
-- `web` (`apps/web/Dockerfile`, `nginx:1.27-alpine` serving the SPA on port `5173` and proxying `/api/` to `server:3001`)
-
-### Quick Local Compose Start
-
-```bash
-docker compose up --build
-```
-
-Then open:
-
-- **Web App:** `http://localhost:5173`
-- **Mailpit UI (dev login alert emails):** `http://localhost:8025`
-- **API Health & OpenAPI Docs:** `http://localhost:3001/api/v1/health` and `http://localhost:3001/api/v1/docs`
-
-### Production Self-Hosting Checklist
-
-1. **Terminate TLS at a Reverse Proxy:** Place Caddy, Traefik, or Nginx with Let's Encrypt/ACME HTTPS in front of VaultKey (`web` or `server`). Never expose VaultKey over plain HTTP on untrusted networks—browser WebCrypto (`crypto.subtle`) and WebAuthn require a secure context (`https://`), and `NODE_ENV=production` marks auth cookies `Secure`.
-2. **Set `NODE_ENV=production` and Strong Secrets:** Generate unique cryptographic secrets (never reuse `.env.example` defaults):
-
-   ```bash
-   # 32-byte secrets for JWT_ACCESS_SECRET, CSRF_SECRET, SERVER_PRELOGIN_SECRET, APP_ENCRYPTION_KEY
-   openssl rand -hex 32
-   ```
-
-   Configure `.env` (loaded by `docker compose`):
-   - `NODE_ENV=production`
-   - `POSTGRES_PASSWORD=<strong-password>`
-   - `JWT_ACCESS_SECRET=<64-hex-chars>`
-   - `CSRF_SECRET=<64-hex-chars>`
-   - `SERVER_PRELOGIN_SECRET=<64-hex-chars>`
-   - `APP_ENCRYPTION_KEY=<64-hex-chars>` (exact 32-byte hex required by `apps/server/src/config.ts`)
-   - `CORS_ORIGINS=https://vault.yourdomain.com`
-   - `WEBAUTHN_RP_IDS=vault.yourdomain.com`
-   - `WEBAUTHN_ORIGINS=https://vault.yourdomain.com`
-   - `HIBP_MODE=live` / `FAVICON_MODE=live` (optional; keep `mock` in air-gapped environments)
-   - `EMAIL_MODE=smtp` with your production `SMTP_HOST`, `SMTP_PORT`, and `SMTP_FROM` (and disable/remove the dev `mailpit` service)
-
-3. **Back Up PostgreSQL Regularly:**
-
-   ```bash
-   docker compose exec -T postgres pg_dump -U vaultkey -Fc vaultkey > vaultkey-backup-$(date +%F).dump
-   ```
-
-   Note that database backups contain only ciphertext and sync metadata; users still require their Master Password or printed Emergency Kit Recovery Key to decrypt vaults.
-
----
-
-## Testing & Verification
-
-```bash
-# Formatting, linting, and strict TypeScript typechecking
-pnpm format:check
-pnpm lint
-pnpm typecheck
-
-# Unit & API integration tests (core + server + web)
-pnpm test
-
-# Playwright end-to-end tests (with mocked external adapters)
-pnpm test:e2e
-
-# Desktop Rust unit tests (crypto, SQLite cache, DPAPI, Windows Hello policy)
-cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
-```
+`password-manager` · `zero-knowledge` · `windows-desktop-app` · `tauri-v2` · `rust` · `argon2id` · `xchacha20-poly1305` · `game-account-manager` · `multi-account-vault` · `encrypted-screenshots` · `offline-password-manager` · `totp-authenticator` · `self-hosted` · `supabase` · `postgresql`

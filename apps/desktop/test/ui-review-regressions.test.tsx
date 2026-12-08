@@ -4,10 +4,13 @@ import React, { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   I18nProvider,
+  ItemImagesEditor,
+  ItemImagesGallery,
   MorphCopyButton,
   PasswordGeneratorPanel,
   ToastProvider,
   VaultShell,
+  itemMatchesSearch,
   type UserSettings,
 } from "@vaultkey/ui";
 
@@ -169,5 +172,72 @@ describe("Code review regression tests (@vaultkey/ui)", () => {
       const searchInput = screen.getByPlaceholderText(/Search vault/i);
       expect(document.activeElement).toBe(searchInput);
     });
+  });
+
+  it("supports uploading encrypted account screenshots, lightbox zoom, and searching by screenshot caption", async () => {
+    const pngBytes = Uint8Array.from(
+      atob(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      ),
+      (c) => c.charCodeAt(0),
+    );
+    const file = new File([pngBytes], "valorant-inventory.png", { type: "image/png" });
+
+    function GalleryHost() {
+      const [images, setImages] = useState<
+        Array<{ id: string; dataUrl: string; caption: string; addedAt: string }>
+      >([]);
+      return (
+        <I18nProvider>
+          <ItemImagesEditor images={images} onChange={setImages} />
+          <ItemImagesGallery images={images} itemName="Valorant Main" />
+        </I18nProvider>
+      );
+    }
+
+    render(<GalleryHost />);
+
+    const input = screen.getByTestId("item-image-input") as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [file] } });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("editor-image-0")).toBeTruthy();
+      expect(screen.getByTestId("detail-image-0")).toBeTruthy();
+    });
+
+    // Click detail thumbnail to open lightbox dialog
+    fireEvent.click(screen.getByTestId("detail-image-0"));
+    await waitFor(() => {
+      expect(screen.getByRole("dialog")).toBeTruthy();
+    });
+
+    // Caption search finds accounts by their inventory screenshot captions
+    const sampleItem = {
+      id: "22222222-2222-4222-8222-222222222201",
+      vaultId: "11111111-1111-4111-8111-111111111111",
+      folderId: null,
+      tagIds: [],
+      type: "login" as const,
+      name: "Alt Account #3",
+      username: "gamer_alt3",
+      password: "secret",
+      urls: [],
+      favorite: false,
+      note: "",
+      customFields: [],
+      images: [
+        {
+          id: "img-1",
+          dataUrl:
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+          caption: "Butterfly Knife & Prime Vandal",
+          addedAt: "2026-12-08T00:00:00.000Z",
+        },
+      ],
+      createdAt: "2026-12-08T00:00:00.000Z",
+      updatedAt: "2026-12-08T00:00:00.000Z",
+    };
+    expect(itemMatchesSearch(sampleItem, "butterfly")).toBe(true);
+    expect(itemMatchesSearch(sampleItem, "nonexistent")).toBe(false);
   });
 });

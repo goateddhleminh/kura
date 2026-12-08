@@ -100,6 +100,9 @@ export function itemMatchesSearch(item: VaultItem, query: string): boolean {
   for (const cf of item.customFields) {
     haystacks.push(cf.label, cf.value);
   }
+  for (const img of item.images ?? []) {
+    if (img.caption) haystacks.push(img.caption);
+  }
 
   switch (item.type) {
     case "login":

@@ -20,16 +20,16 @@ env:
   CSRF_SECRET: ci-csrf-hmac-secret-32-bytes-minimum-len
   SERVER_PRELOGIN_SECRET: ci-prelogin-hmac-secret-32-bytes-minimum-len
   APP_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
-  CORS_ORIGINS: http://localhost:5173,http://localhost:1420,tauri://localhost,http://tauri.localhost
+  CORS_ORIGINS: http://localhost:1420,tauri://localhost,http://tauri.localhost
   WEBAUTHN_RP_IDS: localhost,tauri.localhost
-  WEBAUTHN_ORIGINS: http://localhost:5173,http://localhost:1420,http://tauri.localhost,tauri://localhost
+  WEBAUTHN_ORIGINS: http://localhost:1420,http://tauri.localhost,tauri://localhost
   HIBP_MODE: mock
   FAVICON_MODE: mock
   EMAIL_MODE: mock
 
 jobs:
-  lint-test-web:
-    name: Lint, Test & Build Web
+  lint-test-build:
+    name: Lint, Test & Build
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -80,24 +80,13 @@ jobs:
         run: pnpm typecheck
 
       - name: Run unit and API integration tests
-        run: pnpm test -- --env-mode=loose
+        run: pnpm exec turbo run test --env-mode=loose
 
-      - name: Build web SPA
-        run: pnpm --filter @vaultkey/web build
-
-      - name: Install Playwright browsers & run E2E tests
+      - name: Build server & desktop frontend
         run: |
-          pnpm --filter @vaultkey/web exec playwright install --with-deps chromium
-          pnpm test:e2e
-
-      - name: Upload Playwright report on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-report
-          path: apps/web/playwright-report
-          if-no-files-found: ignore
-          retention-days: 7
+          pnpm --filter @vaultkey/ui build
+          pnpm --filter @vaultkey/server build
+          pnpm --filter desktop build
 
   build-windows-desktop:
     name: Build Windows Desktop Installer

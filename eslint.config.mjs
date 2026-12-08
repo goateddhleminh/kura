@@ -40,12 +40,7 @@ export default tseslint.config(
     },
   },
   {
-    files: [
-      "**/*.tsx",
-      "packages/ui/**/*.{ts,tsx}",
-      "apps/web/**/*.{ts,tsx}",
-      "apps/desktop/**/*.{ts,tsx}",
-    ],
+    files: ["**/*.tsx", "packages/ui/**/*.{ts,tsx}", "apps/desktop/**/*.{ts,tsx}"],
     plugins: {
       "react-hooks": reactHooks,
     },

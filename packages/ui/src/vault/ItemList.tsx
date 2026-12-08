@@ -167,6 +167,20 @@ export function ItemList({
                       {getSecondarySubtitle(entry) || t(`vault.itemTypes.${entry.item.type}`)}
                     </p>
                   </div>
+                  {entry.item.images && entry.item.images.length > 0 && entry.item.images[0] ? (
+                    <div className="relative z-10 h-9 w-12 shrink-0 overflow-hidden rounded-md border border-[var(--vk-border)] bg-black/10">
+                      <img
+                        src={entry.item.images[0].dataUrl}
+                        alt={entry.item.images[0].caption || entry.item.name}
+                        className="h-full w-full object-cover"
+                      />
+                      {entry.item.images.length > 1 ? (
+                        <span className="vk-tabular absolute bottom-0.5 right-0.5 rounded bg-black/70 px-1 text-[9px] font-semibold leading-tight text-white">
+                          +{entry.item.images.length - 1}
+                        </span>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </button>
               );
             })
