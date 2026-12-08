@@ -1,7 +1,9 @@
-import { AnimatePresence, motion, type Transition } from "framer-motion";
+import { AnimatePresence, motion, useAnimate, type Transition } from "framer-motion";
 import { Check, Copy } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 import { cn } from "./cn.js";
+
+const DIAL_TICKS = Array.from({ length: 12 }, (_, idx) => idx * 30);
 
 /** Critically damped Apple-style UI spring (zero overshoot, instant response). */
 export const SPRING_CRISP: Transition = {
@@ -46,14 +48,24 @@ export function VaultTumblerEmblem({
   size = 44,
   className,
 }: VaultTumblerEmblemProps) {
-  const dialAngle = (activityStep % 24) * 15;
-  const ticks = Array.from({ length: 12 }, (_, idx) => idx * 30);
+  const dialAngle = activityStep * 15;
+  const [scope, animate] = useAnimate<HTMLDivElement>();
+  const prevErrorCountRef = useRef(errorCount);
+
+  useEffect(() => {
+    if (errorCount > prevErrorCountRef.current && scope.current) {
+      void animate(
+        scope.current,
+        { x: [0, -6, 6, -4, 4, 0] },
+        { duration: 0.34, ease: EASE_OUT_EXPO },
+      );
+    }
+    prevErrorCountRef.current = errorCount;
+  }, [errorCount, animate, scope]);
 
   return (
-    <motion.div
-      key={errorCount}
-      animate={errorCount > 0 ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
-      transition={{ duration: 0.34, ease: EASE_OUT_EXPO }}
+    <div
+      ref={scope}
       style={{ width: size, height: size }}
       className={cn(
         "relative flex shrink-0 items-center justify-center rounded-xl bg-[var(--vk-accent)] text-[var(--vk-accent-fg)] shadow-[var(--vk-shadow-sm)] select-none",
@@ -65,7 +77,7 @@ export function VaultTumblerEmblem({
         {/* Outer precision tumbler ring */}
         <motion.g
           style={{ originX: "22px", originY: "22px" }}
-          animate={spinning ? { rotate: 360 } : { rotate: dialAngle }}
+          animate={spinning ? { rotate: [dialAngle, dialAngle + 360] } : { rotate: dialAngle }}
           transition={
             spinning
               ? { repeat: Infinity, duration: 1.4, ease: "linear" }
@@ -81,7 +93,7 @@ export function VaultTumblerEmblem({
             strokeWidth="1.25"
             strokeDasharray={spinning ? "18 8" : undefined}
           />
-          {ticks.map((deg) => (
+          {DIAL_TICKS.map((deg) => (
             <line
               key={deg}
               x1="22"
@@ -101,7 +113,7 @@ export function VaultTumblerEmblem({
         <circle cx="22" cy="20.2" r="3.4" stroke="currentColor" strokeWidth="1.75" />
         <path d="M22 23.8V28.5" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" />
       </svg>
-    </motion.div>
+    </div>
   );
 }
 
@@ -122,6 +134,7 @@ export function SpecularCard({ className, children, onPointerMove, ...props }: S
     const el = cardRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
     const x = Math.round(((e.clientX - rect.left) / rect.width) * 100);
     const y = Math.round(((e.clientY - rect.top) / rect.height) * 100);
     el.style.setProperty("--vk-mx", `${x}%`);
@@ -165,12 +178,16 @@ export function MorphCopyButton({
     };
   }, []);
 
-  const handleClick = () => {
+  const handleClick = async () => {
     if (disabled) return;
-    void Promise.resolve(onCopy());
-    setCopied(true);
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => setCopied(false), 1600);
+    try {
+      await onCopy();
+      setCopied(true);
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setCopied(false), 1600);
+    } catch {
+      // Do not show copied confirmation if clipboard write fails
+    }
   };
 
   return (
@@ -179,7 +196,7 @@ export function MorphCopyButton({
       disabled={disabled}
       aria-label={ariaLabel}
       title={ariaLabel}
-      onClick={handleClick}
+      onClick={() => void handleClick()}
       className={cn(
         "relative inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.94] disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
         copied

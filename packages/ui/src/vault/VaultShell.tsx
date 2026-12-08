@@ -147,6 +147,33 @@ export function VaultShell(props: VaultShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const pendingSearchFocusRef = useRef(false);
+
+  const flushPendingSearchFocus = () => {
+    if (pendingSearchFocusRef.current && searchInputRef.current) {
+      searchInputRef.current.focus();
+      pendingSearchFocusRef.current = false;
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab !== "vault") {
+      setMobileNavOpen(false);
+    } else {
+      flushPendingSearchFocus();
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileNavOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
+  }, [mobileNavOpen]);
 
   const filteredItems = useMemo(() => {
     const base = items.filter((entry) => {
@@ -196,8 +223,12 @@ export function VaultShell(props: VaultShellProps) {
       const key = e.key.toLowerCase();
       if (key === "k") {
         e.preventDefault();
-        setActiveTab("vault");
-        setTimeout(() => searchInputRef.current?.focus(), 0);
+        pendingSearchFocusRef.current = true;
+        if (activeTab === "vault") {
+          flushPendingSearchFocus();
+        } else {
+          setActiveTab("vault");
+        }
         return;
       }
 
@@ -231,9 +262,13 @@ export function VaultShell(props: VaultShellProps) {
           const primary = getPrimarySecret(selectedEntry.item);
           if (primary) {
             e.preventDefault();
-            void Promise.resolve(onCopySecret(primary.field, primary.value)).then(() => {
-              notify(t("vault.copiedField", { field: primary.field }), "success");
-            });
+            void Promise.resolve(onCopySecret(primary.field, primary.value))
+              .then(() => {
+                notify(t("vault.copiedField", { field: primary.field }), "success");
+              })
+              .catch(() => {
+                // Clipboard errors are handled by the platform adapter
+              });
           }
         }
       }
@@ -310,6 +345,9 @@ export function VaultShell(props: VaultShellProps) {
                   <button
                     key={tab.id}
                     type="button"
+                    aria-label={tab.label}
+                    title={tab.label}
+                    aria-current={active ? "page" : undefined}
                     onClick={() => setActiveTab(tab.id)}
                     className={cn(
                       "relative inline-flex h-13 shrink-0 items-center gap-1.5 whitespace-nowrap px-1 text-[13px] transition-colors duration-150 active:scale-[0.98] cursor-pointer",
@@ -318,7 +356,9 @@ export function VaultShell(props: VaultShellProps) {
                         : "font-medium text-[var(--vk-fg-muted)] hover:text-[var(--vk-fg)]",
                     )}
                   >
-                    {tab.icon}
+                    <span aria-hidden="true" className="inline-flex">
+                      {tab.icon}
+                    </span>
                     <span className="hidden sm:inline">{tab.label}</span>
                     {active ? (
                       <motion.span
@@ -400,12 +440,23 @@ export function VaultShell(props: VaultShellProps) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.14, ease: EASE_OUT_EXPO }}
+              onAnimationStart={flushPendingSearchFocus}
               className="flex h-full w-full overflow-hidden"
             >
               {/* Mobile drawer sidebar */}
               <AnimatePresence>
                 {mobileNavOpen ? (
-                  <div className="fixed inset-0 z-40 flex md:hidden">
+                  <motion.div
+                    key="mobile-nav"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={t("nav.vault")}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.15 }}
+                    className="fixed inset-0 z-40 flex md:hidden"
+                  >
                     <motion.div
                       initial={{ x: -260 }}
                       animate={{ x: 0 }}
@@ -429,15 +480,11 @@ export function VaultShell(props: VaultShellProps) {
                         onCreateTag={onCreateTag}
                       />
                     </motion.div>
-                    <motion.div
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.15 }}
+                    <div
                       className="flex-1 bg-slate-950/40"
                       onClick={() => setMobileNavOpen(false)}
                     />
-                  </div>
+                  </motion.div>
                 ) : null}
               </AnimatePresence>
 

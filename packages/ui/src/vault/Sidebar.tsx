@@ -10,7 +10,7 @@ import {
   Tag as TagIcon,
   Trash2,
 } from "lucide-react";
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { Button, Input, SPRING_CRISP } from "../components/index.js";
 import { cn } from "../components/cn.js";
 import { useTranslation } from "../i18n/I18nProvider.js";
@@ -39,6 +39,7 @@ export interface SidebarProps {
 
 function SidebarRow({
   active,
+  activeLayoutId,
   onClick,
   icon,
   label,
@@ -46,6 +47,7 @@ function SidebarRow({
   className,
 }: {
   active: boolean;
+  activeLayoutId: string;
   onClick: () => void;
   icon: React.ReactNode;
   label: string;
@@ -55,6 +57,7 @@ function SidebarRow({
   return (
     <button
       type="button"
+      aria-current={active ? "page" : undefined}
       onClick={onClick}
       className={cn(
         "relative flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[13px] transition-[color,transform] duration-150 active:scale-[0.985] cursor-pointer",
@@ -66,7 +69,7 @@ function SidebarRow({
     >
       {active ? (
         <motion.span
-          layoutId="vk-sidebar-active"
+          layoutId={activeLayoutId}
           transition={SPRING_CRISP}
           className="absolute inset-0 rounded-lg bg-[var(--vk-surface-active)]"
           aria-hidden="true"
@@ -96,6 +99,8 @@ export function Sidebar({
   onCreateTag,
 }: SidebarProps) {
   const { t } = useTranslation();
+  const sidebarId = useId();
+  const activeLayoutId = `${sidebarId}-active`;
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
   const [editingFolderId, setEditingFolderId] = useState<string | null>(null);
@@ -153,11 +158,12 @@ export function Sidebar({
 
   return (
     <aside className="flex h-full flex-col justify-between overflow-hidden">
-      <LayoutGroup id="vk-sidebar-nav">
+      <LayoutGroup id={sidebarId}>
         <div className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
           <div className="space-y-0.5">
             <SidebarRow
               active={isSelected({ kind: "all" })}
+              activeLayoutId={activeLayoutId}
               onClick={() => onSelectFilter({ kind: "all" })}
               icon={<Layers className="h-4 w-4 text-[var(--vk-fg-subtle)]" />}
               label={t("vault.allItems")}
@@ -165,6 +171,7 @@ export function Sidebar({
             />
             <SidebarRow
               active={isSelected({ kind: "favorites" })}
+              activeLayoutId={activeLayoutId}
               onClick={() => onSelectFilter({ kind: "favorites" })}
               icon={<Star className="h-4 w-4 text-[var(--vk-fg-subtle)]" />}
               label={t("vault.favorites")}
@@ -172,6 +179,7 @@ export function Sidebar({
             />
             <SidebarRow
               active={isSelected({ kind: "trash" })}
+              activeLayoutId={activeLayoutId}
               onClick={() => onSelectFilter({ kind: "trash" })}
               icon={<Trash2 className="h-4 w-4 text-[var(--vk-fg-subtle)]" />}
               label={t("vault.trash")}
@@ -188,6 +196,7 @@ export function Sidebar({
                 <SidebarRow
                   key={itemType}
                   active={isSelected({ kind: "type", itemType })}
+                  activeLayoutId={activeLayoutId}
                   onClick={() => onSelectFilter({ kind: "type", itemType })}
                   icon={
                     <TypeGlyph type={itemType} className="h-3.5 w-3.5 text-[var(--vk-fg-subtle)]" />
@@ -258,6 +267,7 @@ export function Sidebar({
                   <div key={entry.folder.id} className="group flex items-center gap-1">
                     <SidebarRow
                       active={isSelected({ kind: "folder", folderId: entry.folder.id })}
+                      activeLayoutId={activeLayoutId}
                       onClick={() => onSelectFilter({ kind: "folder", folderId: entry.folder.id })}
                       icon={
                         <FolderIcon className="h-3.5 w-3.5 shrink-0 text-[var(--vk-fg-subtle)]" />
@@ -329,6 +339,7 @@ export function Sidebar({
                 <SidebarRow
                   key={entry.tag.id}
                   active={isSelected({ kind: "tag", tagId: entry.tag.id })}
+                  activeLayoutId={activeLayoutId}
                   onClick={() => onSelectFilter({ kind: "tag", tagId: entry.tag.id })}
                   icon={<TagIcon className="h-3.5 w-3.5 shrink-0 text-[var(--vk-fg-subtle)]" />}
                   label={entry.tag.name}

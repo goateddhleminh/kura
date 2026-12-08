@@ -148,14 +148,27 @@ export function PasswordGeneratorPanel({
   const [copied, setCopied] = useState(false);
 
   const onOptionsChangeRef = useRef(onOptionsChange);
-  onOptionsChangeRef.current = onOptionsChange;
+  const lastSavedOptionsRef = useRef<string | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const lastSavedOptionsRef = useRef<string>(JSON.stringify(buildOptions()));
+  useEffect(() => {
+    onOptionsChangeRef.current = onOptionsChange;
+  }, [onOptionsChange]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   // Persist changed generator options without auto-regenerating or causing callback loops
   useEffect(() => {
     const opts = buildOptions();
     const serialized = JSON.stringify(opts);
+    if (lastSavedOptionsRef.current === null) {
+      lastSavedOptionsRef.current = serialized;
+      return;
+    }
     if (serialized !== lastSavedOptionsRef.current) {
       lastSavedOptionsRef.current = serialized;
       onOptionsChangeRef.current?.(opts);
@@ -164,23 +177,23 @@ export function PasswordGeneratorPanel({
 
   const regenerate = useCallback(() => {
     const opts = buildOptions();
-    const serialized = JSON.stringify(opts);
-    if (serialized !== lastSavedOptionsRef.current) {
-      lastSavedOptionsRef.current = serialized;
-      onOptionsChangeRef.current?.(opts);
-    }
     setGenerated(generatePassword(opts));
     setSpinCount((c) => c + 1);
   }, [buildOptions]);
 
   const handleCopy = async () => {
-    if (onCopyPassword) {
-      await onCopyPassword(generated);
-    } else if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(generated);
+    try {
+      if (onCopyPassword) {
+        await onCopyPassword(generated);
+      } else if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(generated);
+      }
+      setCopied(true);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard write failed; leave Copy state unchanged
     }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
   };
 
   const ensureAtLeastOneClass = (next: {
@@ -347,12 +360,12 @@ export function PasswordGeneratorPanel({
               onChange={(e) => setSeparator(e.target.value)}
             />
           </div>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <label className="flex items-center justify-between rounded-xl border border-[var(--vk-border)] px-3 py-2 text-xs">
+          <div className="divide-y divide-[var(--vk-border)] border-t border-[var(--vk-border)]">
+            <label className="flex items-center justify-between py-2.5 text-[13px] text-[var(--vk-fg)] cursor-pointer">
               <span>{t("generator.capitalize")}</span>
               <Switch checked={phraseCapitalize} onCheckedChange={setPhraseCapitalize} />
             </label>
-            <label className="flex items-center justify-between rounded-xl border border-[var(--vk-border)] px-3 py-2 text-xs">
+            <label className="flex items-center justify-between py-2.5 text-[13px] text-[var(--vk-fg)] cursor-pointer">
               <span>{t("generator.includeNumber")}</span>
               <Switch checked={phraseIncludeNumber} onCheckedChange={setPhraseIncludeNumber} />
             </label>
@@ -373,12 +386,12 @@ export function PasswordGeneratorPanel({
               className="w-full accent-[var(--vk-accent)]"
             />
           </div>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <label className="flex items-center justify-between rounded-xl border border-[var(--vk-border)] px-3 py-2 text-xs">
+          <div className="divide-y divide-[var(--vk-border)] border-t border-[var(--vk-border)]">
+            <label className="flex items-center justify-between py-2.5 text-[13px] text-[var(--vk-fg)] cursor-pointer">
               <span>{t("generator.capitalize")}</span>
               <Switch checked={pronounceCapitalize} onCheckedChange={setPronounceCapitalize} />
             </label>
-            <label className="flex items-center justify-between rounded-xl border border-[var(--vk-border)] px-3 py-2 text-xs">
+            <label className="flex items-center justify-between py-2.5 text-[13px] text-[var(--vk-fg)] cursor-pointer">
               <span>{t("generator.includeNumber")}</span>
               <Switch
                 checked={pronounceIncludeNumber}

@@ -84,7 +84,7 @@ interface FieldRowProps {
   secret?: boolean;
   href?: string;
   multiline?: boolean;
-  onCopy?: () => void;
+  onCopy?: () => Promise<void> | void;
 }
 
 function FieldRow({
@@ -214,7 +214,7 @@ export function ItemDetail({
               <kbd className="vk-mono rounded border border-[var(--vk-border-strong)] bg-[var(--vk-bg-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--vk-fg-muted)]">
                 Ctrl+K
               </kbd>
-              <span>Search</span>
+              <span>{t("app.search")}</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
               <kbd className="vk-mono rounded border border-[var(--vk-border-strong)] bg-[var(--vk-bg-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--vk-fg-muted)]">
@@ -390,14 +390,14 @@ export function ItemDetail({
                 key={`${item.id}:username`}
                 label={t("vault.fields.username")}
                 value={item.username}
-                onCopy={() => void onCopySecret(t("vault.fields.username"), item.username)}
+                onCopy={() => onCopySecret(t("vault.fields.username"), item.username)}
               />
               <FieldRow
                 key={`${item.id}:password`}
                 label={t("vault.fields.password")}
                 value={item.password}
                 secret
-                onCopy={() => void onCopySecret(t("vault.fields.password"), item.password)}
+                onCopy={() => onCopySecret(t("vault.fields.password"), item.password)}
               />
               {item.totp && renderTotpSlot ? (
                 renderTotpSlot(item)
@@ -407,7 +407,7 @@ export function ItemDetail({
                   label={t("vault.fields.totp")}
                   value={item.totp}
                   secret
-                  onCopy={() => void onCopySecret(t("vault.fields.totp"), item.totp ?? "")}
+                  onCopy={() => onCopySecret(t("vault.fields.totp"), item.totp ?? "")}
                 />
               ) : null}
               {item.urls.map((url, idx) => (
@@ -416,7 +416,7 @@ export function ItemDetail({
                   label={`${t("vault.fields.urls")} ${item.urls.length > 1 ? idx + 1 : ""}`.trim()}
                   value={url}
                   href={url}
-                  onCopy={() => void onCopySecret("URL", url)}
+                  onCopy={() => onCopySecret("URL", url)}
                 />
               ))}
             </>
@@ -428,16 +428,14 @@ export function ItemDetail({
                 key={`${item.id}:cardholderName`}
                 label={t("vault.fields.cardholderName")}
                 value={item.cardholderName}
-                onCopy={() =>
-                  void onCopySecret(t("vault.fields.cardholderName"), item.cardholderName)
-                }
+                onCopy={() => onCopySecret(t("vault.fields.cardholderName"), item.cardholderName)}
               />
               <FieldRow
                 key={`${item.id}:cardNumber`}
                 label={t("vault.fields.cardNumber")}
                 value={item.cardNumber}
                 secret
-                onCopy={() => void onCopySecret(t("vault.fields.cardNumber"), item.cardNumber)}
+                onCopy={() => onCopySecret(t("vault.fields.cardNumber"), item.cardNumber)}
               />
               <FieldRow
                 key={`${item.id}:expiry`}
@@ -453,14 +451,14 @@ export function ItemDetail({
                 label={t("vault.fields.cvc")}
                 value={item.cvc}
                 secret
-                onCopy={() => void onCopySecret(t("vault.fields.cvc"), item.cvc)}
+                onCopy={() => onCopySecret(t("vault.fields.cvc"), item.cvc)}
               />
               <FieldRow
                 key={`${item.id}:pin`}
                 label={t("vault.fields.pin")}
                 value={item.pin}
                 secret
-                onCopy={() => void onCopySecret(t("vault.fields.pin"), item.pin)}
+                onCopy={() => onCopySecret(t("vault.fields.pin"), item.pin)}
               />
               <FieldRow
                 key={`${item.id}:zipCode`}
@@ -476,7 +474,7 @@ export function ItemDetail({
               label={t("vault.fields.content")}
               value={item.content}
               multiline
-              onCopy={() => void onCopySecret(t("vault.fields.content"), item.content)}
+              onCopy={() => onCopySecret(t("vault.fields.content"), item.content)}
             />
           ) : null}
 
@@ -486,19 +484,19 @@ export function ItemDetail({
                 key={`${item.id}:fullName`}
                 label={t("vault.fields.fullName")}
                 value={item.fullName}
-                onCopy={() => void onCopySecret(t("vault.fields.fullName"), item.fullName)}
+                onCopy={() => onCopySecret(t("vault.fields.fullName"), item.fullName)}
               />
               <FieldRow
                 key={`${item.id}:email`}
                 label={t("vault.fields.email")}
                 value={item.email}
-                onCopy={() => void onCopySecret(t("vault.fields.email"), item.email)}
+                onCopy={() => onCopySecret(t("vault.fields.email"), item.email)}
               />
               <FieldRow
                 key={`${item.id}:phoneNumber`}
                 label={t("vault.fields.phoneNumber")}
                 value={item.phoneNumber}
-                onCopy={() => void onCopySecret(t("vault.fields.phoneNumber"), item.phoneNumber)}
+                onCopy={() => onCopySecret(t("vault.fields.phoneNumber"), item.phoneNumber)}
               />
               <FieldRow
                 key={`${item.id}:address1`}
@@ -529,14 +527,14 @@ export function ItemDetail({
                 key={`${item.id}:ssid`}
                 label={t("vault.fields.ssid")}
                 value={item.ssid}
-                onCopy={() => void onCopySecret(t("vault.fields.ssid"), item.ssid)}
+                onCopy={() => onCopySecret(t("vault.fields.ssid"), item.ssid)}
               />
               <FieldRow
                 key={`${item.id}:wifiPassword`}
                 label={t("vault.fields.password")}
                 value={item.password}
                 secret
-                onCopy={() => void onCopySecret(t("vault.fields.password"), item.password)}
+                onCopy={() => onCopySecret(t("vault.fields.password"), item.password)}
               />
               <FieldRow
                 key={`${item.id}:securityType`}
@@ -558,7 +556,7 @@ export function ItemDetail({
                 label={t("vault.fields.licenseKey")}
                 value={item.licenseKey}
                 secret
-                onCopy={() => void onCopySecret(t("vault.fields.licenseKey"), item.licenseKey)}
+                onCopy={() => onCopySecret(t("vault.fields.licenseKey"), item.licenseKey)}
               />
               <FieldRow
                 key={`${item.id}:licensedTo`}
@@ -595,7 +593,7 @@ export function ItemDetail({
                   value={cf.value}
                   secret={cf.type === "hidden"}
                   href={cf.type === "url" ? cf.value : undefined}
-                  onCopy={() => void onCopySecret(cf.label || "Field", cf.value)}
+                  onCopy={() => onCopySecret(cf.label || "Field", cf.value)}
                 />
               ))}
             </div>
@@ -607,7 +605,7 @@ export function ItemDetail({
               label={t("vault.notes")}
               value={item.note}
               multiline
-              onCopy={() => void onCopySecret(t("vault.notes"), item.note)}
+              onCopy={() => onCopySecret(t("vault.notes"), item.note)}
             />
           ) : null}
         </div>

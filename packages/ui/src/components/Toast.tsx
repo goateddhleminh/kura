@@ -1,6 +1,14 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
-import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { cn } from "./cn.js";
 import { EASE_OUT_EXPO, SPRING_TACTILE } from "./Motion.js";
 
@@ -20,8 +28,24 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      for (const timer of timers.values()) {
+        clearTimeout(timer);
+      }
+      timers.clear();
+    };
+  }, []);
 
   const dismiss = useCallback((id: string) => {
+    const existing = timersRef.current.get(id);
+    if (existing) {
+      clearTimeout(existing);
+      timersRef.current.delete(id);
+    }
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
@@ -31,10 +55,23 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         typeof globalThis.crypto?.randomUUID === "function"
           ? globalThis.crypto.randomUUID()
           : `${Date.now()}-${Math.random()}`;
-      setToasts((prev) => [...prev.slice(-3), { id, message, variant }]);
-      setTimeout(() => {
+      setToasts((prev) => {
+        if (prev.length >= 4) {
+          for (const dropped of prev.slice(0, prev.length - 3)) {
+            const droppedTimer = timersRef.current.get(dropped.id);
+            if (droppedTimer) {
+              clearTimeout(droppedTimer);
+              timersRef.current.delete(dropped.id);
+            }
+          }
+        }
+        return [...prev.slice(-3), { id, message, variant }];
+      });
+      const timer = setTimeout(() => {
+        timersRef.current.delete(id);
         dismiss(id);
       }, 3500);
+      timersRef.current.set(id, timer);
     },
     [dismiss],
   );

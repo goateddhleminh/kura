@@ -167,8 +167,9 @@ export function TotpDisplay({ totp, onCopySecret }: TotpDisplayProps) {
           ariaLabel={t("totp.copyCode")}
           onCopy={() => {
             if (result) {
-              void onCopySecret(t("v2.totpCode"), result.code);
+              return onCopySecret(t("v2.totpCode"), result.code);
             }
+            return undefined;
           }}
         />
       </div>

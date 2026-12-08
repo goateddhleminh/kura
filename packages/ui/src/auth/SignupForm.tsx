@@ -23,6 +23,9 @@ import {
   Input,
   Label,
   SpecularCard,
+  Tabs,
+  TabsList,
+  TabsTrigger,
   VaultTumblerEmblem,
 } from "../components/index.js";
 import { EmergencyKitCard } from "../emergency-kit/EmergencyKitCard.js";
@@ -75,14 +78,17 @@ export function SignupForm({
 
     const trimmedEmail = email.trim().toLowerCase();
     if (!trimmedEmail) {
+      setErrorCount((c) => c + 1);
       setError(t("auth.email"));
       return;
     }
     if (password.length < 10) {
+      setErrorCount((c) => c + 1);
       setError(t("auth.passwordTooShort"));
       return;
     }
     if (password !== confirmPassword) {
+      setErrorCount((c) => c + 1);
       setError(t("auth.passwordMismatch"));
       return;
     }
@@ -201,29 +207,22 @@ export function SignupForm({
           <p className="mt-1 text-xs text-[var(--vk-fg-subtle)]">{t("auth.signUpSubtitle")}</p>
         </div>
 
-        <div
-          role="tablist"
-          aria-label="Authentication mode"
-          className="mb-5 grid grid-cols-2 gap-1 rounded-[9px] bg-[var(--vk-bg-subtle)] p-[3px]"
+        <Tabs
+          value="signup"
+          onValueChange={(v) => {
+            if (v === "signin") onSwitchToLogin();
+          }}
+          className="mb-5"
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={false}
-            onClick={onSwitchToLogin}
-            className="rounded-[7px] py-1.5 text-[13px] font-medium text-[var(--vk-fg-muted)] transition-colors hover:text-[var(--vk-fg)] cursor-pointer"
-          >
-            {t("auth.signIn")}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={true}
-            className="rounded-[7px] bg-[var(--vk-bg-elevated)] py-1.5 text-[13px] font-semibold text-[var(--vk-fg)] shadow-[var(--vk-shadow-sm)] cursor-default"
-          >
-            {t("auth.createAccount")}
-          </button>
-        </div>
+          <TabsList className="w-full">
+            <TabsTrigger value="signin" className="flex-1">
+              {t("auth.signIn")}
+            </TabsTrigger>
+            <TabsTrigger value="signup" className="flex-1">
+              {t("auth.createAccount")}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           <div>

@@ -12,7 +12,7 @@ export interface ItemListProps {
   items: DecryptedItemEntry[];
   selectedItemId: string | null;
   onSelectItem: (id: string) => void;
-  onNewItem: () => void;
+  onNewItem?: () => void;
   searchQuery: string;
   onSearchChange: (value: string) => void;
   searchInputRef?: React.RefObject<HTMLInputElement | null>;
@@ -129,6 +129,7 @@ export function ItemList({
                 <button
                   key={entry.item.id}
                   type="button"
+                  aria-current={selected ? "true" : undefined}
                   data-testid={`vault-item-${entry.item.id}`}
                   onClick={() => onSelectItem(entry.item.id)}
                   className={cn(

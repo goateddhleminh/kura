@@ -389,7 +389,7 @@ export function WatchtowerDashboard({
                   >
                     {analysis.score}
                   </span>
-                  <span className="mt-1 text-[11px] text-[var(--vk-fg-subtle)]">of 100</span>
+                  <span className="mt-1 text-[11px] text-[var(--vk-fg-subtle)]">/ 100</span>
                 </div>
               </div>
 
@@ -422,8 +422,7 @@ export function WatchtowerDashboard({
                 type="button"
                 variant="primary"
                 size="md"
-                loading={scanningHibp}
-                disabled={!isOnline || uniquePasswords.length === 0}
+                disabled={scanningHibp || !isOnline || uniquePasswords.length === 0}
                 onClick={() => void runHibpScan(true)}
               >
                 <RefreshCw className={cn("h-3.5 w-3.5", scanningHibp && "animate-spin")} />
@@ -453,6 +452,7 @@ export function WatchtowerDashboard({
               <button
                 key={cat.key}
                 type="button"
+                aria-pressed={active}
                 data-testid={`watchtower-cat-${cat.key}`}
                 onClick={() => setSelectedCategory((prev) => (prev === cat.key ? "all" : cat.key))}
                 className={cn(
