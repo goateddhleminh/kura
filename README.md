@@ -1,10 +1,16 @@
-# VaultKey — Zero-Knowledge Windows Password Manager & Multi-Account Game Vault
+<p align="center">
+  <img src="docs/assets/vaultkey-logo.svg" alt="VaultKey Logo" width="108" height="108" />
+</p>
 
-[![CI](https://github.com/goateddhleminh/vaultkey/actions/workflows/ci.yml/badge.svg)](https://github.com/goateddhleminh/vaultkey/actions/workflows/ci.yml)
-![Platform: Windows](<https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20(x64)-2563EB?style=flat-square>)
-![Framework: Tauri v2](https://img.shields.io/badge/Desktop-Tauri%20v2%20%2B%20Rust-0F172A?style=flat-square)
-![Crypto: Argon2id + XChaCha20-Poly1305](https://img.shields.io/badge/Crypto-Argon2id%20%2B%20XChaCha20--Poly1305-047857?style=flat-square)
-![Languages: EN & VI](https://img.shields.io/badge/i18n-English%20%2B%20Ti%E1%BA%BFng%20Vi%E1%BB%87t-4B5563?style=flat-square)
+<h1 align="center">VaultKey — Zero-Knowledge Windows Password Manager &amp; Multi-Account Game Vault</h1>
+
+<p align="center">
+  <a href="https://github.com/goateddhleminh/vaultkey/actions/workflows/ci.yml"><img src="https://github.com/goateddhleminh/vaultkey/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/goateddhleminh/vaultkey/releases/latest"><img src="https://img.shields.io/github/v/release/goateddhleminh/vaultkey?style=flat-square&color=2563EB" alt="Latest Release" /></a>
+  <img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20(x64)-0F172A?style=flat-square" alt="Platform: Windows" />
+  <img src="https://img.shields.io/badge/Crypto-Argon2id%20%2B%20XChaCha20--Poly1305-047857?style=flat-square" alt="Crypto" />
+  <img src="https://img.shields.io/badge/i18n-English%20%2B%20Ti%E1%BA%BFng%20Vi%E1%BB%87t-4B5563?style=flat-square" alt="Languages" />
+</p>
 
 **VaultKey** is a fast, open-source, **zero-knowledge password manager for Windows** (`.msi` / `.exe` native installer powered by **Tauri v2 + Rust**) designed for power users and **multi-account gamers**.
 

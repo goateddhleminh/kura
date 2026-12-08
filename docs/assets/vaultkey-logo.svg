@@ -1,0 +1,91 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Deep Sapphire to Signature Cobalt Squircle Ground -->
+    <linearGradient id="vk-bg" x1="110" y1="76" x2="920" y2="948" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="28%" stop-color="#1E3A8A"/>
+      <stop offset="72%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+
+    <!-- Soft top-left prism sheen -->
+    <radialGradient id="vk-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(260 190) rotate(42) scale(740 620)">
+      <stop offset="0%" stop-color="#93C5FD" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#3B82F6" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Inner squircle specular rim -->
+    <linearGradient id="vk-rim" x1="512" y1="48" x2="512" y2="976" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#7DD3FC" stop-opacity="0.22"/>
+    </linearGradient>
+
+    <!-- Back luminous ice-cyan prism shield (ProtonPass-inspired layered depth) -->
+    <linearGradient id="vk-back-shield" x1="420" y1="184" x2="812" y2="754" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7DD3FC" stop-opacity="0.72"/>
+      <stop offset="55%" stop-color="#38BDF8" stop-opacity="0.44"/>
+      <stop offset="100%" stop-color="#93C5FD" stop-opacity="0.16"/>
+    </linearGradient>
+
+    <!-- Front pure geometric vault shield -->
+    <linearGradient id="vk-front-shield" x1="280" y1="226" x2="720" y2="834" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="70%" stop-color="#F2F7FF"/>
+      <stop offset="100%" stop-color="#DBEAFE"/>
+    </linearGradient>
+
+    <!-- Subtle right-half geometric facet (NordPass-inspired architectural precision) -->
+    <linearGradient id="vk-facet" x1="496" y1="236" x2="752" y2="796" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#BFDBFE" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#60A5FA" stop-opacity="0.32"/>
+    </linearGradient>
+
+    <!-- Carved precision keyway core -->
+    <linearGradient id="vk-keyway" x1="496" y1="398" x2="496" y2="682" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="52%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Native Windows 11 / macOS Squircle -->
+  <rect x="48" y="48" width="928" height="928" rx="220" fill="url(#vk-bg)"/>
+  <rect x="48" y="48" width="928" height="928" rx="220" fill="url(#vk-glow)"/>
+  <rect x="52" y="52" width="920" height="920" rx="216" stroke="url(#vk-rim)" stroke-width="8"/>
+
+  <!-- Back Layered Translucent Ice-Cyan Shield -->
+  <path
+    d="M562 184 L782 264 C796 269 806 283 806 298 V466 C806 606 702 714 562 764 C422 714 318 606 318 466 V298 C318 283 328 269 342 264 Z"
+    fill="url(#vk-back-shield)"
+    stroke="#E0F2FE"
+    stroke-opacity="0.38"
+    stroke-width="6"
+  />
+
+  <!-- Clean depth shadow under front crest -->
+  <path
+    d="M496 262 L730 348 C744 353 754 367 754 382 V552 C754 696 646 804 496 854 C346 804 238 696 238 552 V382 C238 367 248 353 262 348 Z"
+    fill="#091124"
+    fill-opacity="0.28"
+  />
+
+  <!-- Front Crisp Geometric Vault Shield -->
+  <path
+    d="M496 238 L730 324 C744 329 754 343 754 358 V530 C754 674 646 782 496 832 C346 782 238 674 238 530 V358 C238 343 248 329 262 324 Z"
+    fill="url(#vk-front-shield)"
+  />
+
+  <!-- Subtle Right Architectural Facet -->
+  <path
+    d="M496 238 L730 324 C744 329 754 343 754 358 V530 C754 674 646 782 496 832 Z"
+    fill="url(#vk-facet)"
+  />
+
+  <!-- Carved Precision Keyhole Core (razor-sharp from 16px to 1024px) -->
+  <path
+    d="M496 404 C455.13 404 422 437.13 422 478 C422 505.8 437.4 530.0 460.1 542.6 L448.0 652.0 C446.3 667.4 458.4 681 473.9 681 H518.1 C533.6 681 545.7 667.4 544.0 652.0 L531.9 542.6 C554.6 530.0 570 505.8 570 478 C570 437.13 536.87 404 496 404 Z"
+    fill="url(#vk-keyway)"
+  />
+</svg>

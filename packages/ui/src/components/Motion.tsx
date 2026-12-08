@@ -1,9 +1,7 @@
 import { AnimatePresence, motion, useAnimate, type Transition } from "framer-motion";
 import { Check, Copy } from "lucide-react";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { cn } from "./cn.js";
-
-const DIAL_TICKS = Array.from({ length: 12 }, (_, idx) => idx * 30);
 
 /** Critically damped Apple-style UI spring (zero overshoot, instant response). */
 export const SPRING_CRISP: Transition = {
@@ -37,9 +35,9 @@ export interface VaultTumblerEmblemProps {
 }
 
 /**
- * VaultKey's bespoke interactive mechanical vault dial emblem.
- * Rotates subtly with typing cadence, orbits smoothly during Argon2id derivation,
- * and gives a physical spring shake on authentication error.
+ * VaultKey's signature faceted shield-key brand emblem (inspired by ProtonPass & NordPass).
+ * Gives a subtle mechanical pulse on typing cadence, orbits a luminous verification ring
+ * during Argon2id derivation / sync, and shakes physically on auth error.
  */
 export function VaultTumblerEmblem({
   activityStep = 0,
@@ -48,9 +46,10 @@ export function VaultTumblerEmblem({
   size = 44,
   className,
 }: VaultTumblerEmblemProps) {
-  const dialAngle = activityStep * 15;
+  const uid = useId().replace(/:/g, "");
   const [scope, animate] = useAnimate<HTMLDivElement>();
   const prevErrorCountRef = useRef(errorCount);
+  const prevActivityRef = useRef(activityStep);
 
   useEffect(() => {
     if (errorCount > prevErrorCountRef.current && scope.current) {
@@ -63,55 +62,147 @@ export function VaultTumblerEmblem({
     prevErrorCountRef.current = errorCount;
   }, [errorCount, animate, scope]);
 
+  useEffect(() => {
+    if (activityStep !== prevActivityRef.current && activityStep > 0 && scope.current) {
+      void animate(
+        scope.current,
+        { scale: [1, 1.045, 1] },
+        { duration: 0.16, ease: EASE_OUT_EXPO },
+      );
+    }
+    prevActivityRef.current = activityStep;
+  }, [activityStep, animate, scope]);
+
   return (
     <div
       ref={scope}
       style={{ width: size, height: size }}
       className={cn(
-        "relative flex shrink-0 items-center justify-center rounded-xl bg-[var(--vk-accent)] text-[var(--vk-accent-fg)] shadow-[var(--vk-shadow-sm)] select-none",
+        "relative flex shrink-0 items-center justify-center rounded-xl shadow-[var(--vk-shadow-sm)] select-none overflow-hidden",
         className,
       )}
       aria-hidden="true"
     >
-      <svg width={size} height={size} viewBox="0 0 44 44" fill="none">
-        {/* Outer precision tumbler ring */}
-        <motion.g
-          style={{ originX: "22px", originY: "22px" }}
-          animate={spinning ? { rotate: [dialAngle, dialAngle + 360] } : { rotate: dialAngle }}
-          transition={
-            spinning
-              ? { repeat: Infinity, duration: 1.4, ease: "linear" }
-              : { type: "spring", stiffness: 360, damping: 28 }
-          }
-        >
-          <circle
-            cx="22"
-            cy="22"
-            r="16.5"
-            stroke="currentColor"
-            strokeOpacity="0.32"
-            strokeWidth="1.25"
-            strokeDasharray={spinning ? "18 8" : undefined}
-          />
-          {DIAL_TICKS.map((deg) => (
-            <line
-              key={deg}
-              x1="22"
-              y1="6.8"
-              x2="22"
-              y2={deg % 90 === 0 ? "10.2" : "8.8"}
-              stroke="currentColor"
-              strokeOpacity={deg % 90 === 0 ? "0.95" : "0.45"}
-              strokeWidth={deg % 90 === 0 ? "1.6" : "1.1"}
-              strokeLinecap="round"
-              transform={`rotate(${deg} 22 22)`}
-            />
-          ))}
-        </motion.g>
+      <svg width={size} height={size} viewBox="0 0 1024 1024" fill="none">
+        <defs>
+          <linearGradient
+            id={`${uid}-bg`}
+            x1="110"
+            y1="76"
+            x2="920"
+            y2="948"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop offset="0%" stopColor="#0F172A" />
+            <stop offset="28%" stopColor="#1E3A8A" />
+            <stop offset="72%" stopColor="#2563EB" />
+            <stop offset="100%" stopColor="#0EA5E9" />
+          </linearGradient>
+          <radialGradient
+            id={`${uid}-glow`}
+            cx="0"
+            cy="0"
+            r="1"
+            gradientUnits="userSpaceOnUse"
+            gradientTransform="translate(260 190) rotate(42) scale(740 620)"
+          >
+            <stop offset="0%" stopColor="#93C5FD" stopOpacity="0.34" />
+            <stop offset="55%" stopColor="#3B82F6" stopOpacity="0.08" />
+            <stop offset="100%" stopColor="#0F172A" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient
+            id={`${uid}-back`}
+            x1="420"
+            y1="184"
+            x2="812"
+            y2="754"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop offset="0%" stopColor="#7DD3FC" stopOpacity="0.72" />
+            <stop offset="55%" stopColor="#38BDF8" stopOpacity="0.44" />
+            <stop offset="100%" stopColor="#93C5FD" stopOpacity="0.16" />
+          </linearGradient>
+          <linearGradient
+            id={`${uid}-front`}
+            x1="280"
+            y1="226"
+            x2="720"
+            y2="834"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop offset="0%" stopColor="#FFFFFF" />
+            <stop offset="70%" stopColor="#F2F7FF" />
+            <stop offset="100%" stopColor="#DBEAFE" />
+          </linearGradient>
+          <linearGradient
+            id={`${uid}-facet`}
+            x1="496"
+            y1="236"
+            x2="752"
+            y2="796"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop offset="0%" stopColor="#BFDBFE" stopOpacity="0.20" />
+            <stop offset="100%" stopColor="#60A5FA" stopOpacity="0.32" />
+          </linearGradient>
+          <linearGradient
+            id={`${uid}-key`}
+            x1="496"
+            y1="398"
+            x2="496"
+            y2="682"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop offset="0%" stopColor="#2563EB" />
+            <stop offset="52%" stopColor="#1D4ED8" />
+            <stop offset="100%" stopColor="#0F172A" />
+          </linearGradient>
+        </defs>
 
-        {/* Inner keyway core */}
-        <circle cx="22" cy="20.2" r="3.4" stroke="currentColor" strokeWidth="1.75" />
-        <path d="M22 23.8V28.5" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" />
+        <rect width="1024" height="1024" fill={`url(#${uid}-bg)`} />
+        <rect width="1024" height="1024" fill={`url(#${uid}-glow)`} />
+
+        {/* Back layered ice-cyan prism shield */}
+        <path
+          d="M568 156 L802 240 C816 245 826 259 826 274 V454 C826 602 716 716 568 770 C420 716 310 602 310 454 V274 C310 259 320 245 334 240 Z"
+          fill={`url(#${uid}-back)`}
+          stroke="#E0F2FE"
+          strokeOpacity="0.36"
+          strokeWidth="12"
+        />
+
+        {/* Front crisp vaulted shield */}
+        <path
+          d="M494 214 L742 306 C756 311 766 325 766 340 V522 C766 676 652 790 494 844 C336 790 222 676 222 522 V340 C222 325 232 311 246 306 Z"
+          fill={`url(#${uid}-front)`}
+        />
+        <path
+          d="M494 214 L742 306 C756 311 766 325 766 340 V522 C766 676 652 790 494 844 Z"
+          fill={`url(#${uid}-facet)`}
+        />
+
+        {/* Precision carved keyhole */}
+        <path
+          d="M494 390 C451 390 416 425 416 468 C416 497 432 523 456 536 L443 652 C441 668 454 682 470 682 H518 C534 682 547 668 545 652 L532 536 C556 523 572 497 572 468 C572 425 537 390 494 390 Z"
+          fill={`url(#${uid}-key)`}
+        />
+
+        {/* Luminous orbital activity ring when Argon2id derivation or sync is running */}
+        {spinning ? (
+          <motion.circle
+            cx="512"
+            cy="512"
+            r="456"
+            stroke="#E0F2FE"
+            strokeOpacity="0.72"
+            strokeWidth="28"
+            strokeLinecap="round"
+            strokeDasharray="640 2220"
+            style={{ originX: "512px", originY: "512px" }}
+            animate={{ rotate: [0, 360] }}
+            transition={{ repeat: Infinity, duration: 1.15, ease: "linear" }}
+          />
+        ) : null}
       </svg>
     </div>
   );
