@@ -1,5 +1,5 @@
 import { LayoutGroup, motion } from "framer-motion";
-import { AlertTriangle, ArrowUpDown, Plus, Search, Star } from "lucide-react";
+import { AlertTriangle, ArrowUpDown, Search, Star, X } from "lucide-react";
 import React from "react";
 import { Badge, Button, Input, Select, SPRING_CRISP } from "../components/index.js";
 import { cn } from "../components/cn.js";
@@ -45,7 +45,6 @@ export function ItemList({
   items,
   selectedItemId,
   onSelectItem,
-  onNewItem,
   searchQuery,
   onSearchChange,
   searchInputRef,
@@ -60,27 +59,29 @@ export function ItemList({
   return (
     <div className="flex h-full flex-col border-r border-[var(--vk-border)] bg-[var(--vk-list-bg)]">
       <div className="space-y-2.5 border-b border-[var(--vk-border)] p-3.5">
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--vk-fg-subtle)]" />
-            <Input
-              ref={searchInputRef}
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-              placeholder={t("vault.searchPlaceholder")}
-              className="pl-8 text-[13px]"
-            />
-          </div>
-          <Button
-            type="button"
-            size="icon"
-            className="h-9 w-9 shrink-0"
-            onClick={onNewItem}
-            title={`${t("vault.newItem")} (Ctrl+N)`}
-            aria-label={t("vault.newItem")}
-          >
-            <Plus className="h-4 w-4" />
-          </Button>
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--vk-fg-subtle)]" />
+          <Input
+            ref={searchInputRef}
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder={t("vault.searchPlaceholder").replace(/\s*\(Ctrl\+K\)$/i, "")}
+            className="pl-8 pr-16 text-[13px]"
+          />
+          {searchQuery ? (
+            <button
+              type="button"
+              onClick={() => onSearchChange("")}
+              aria-label={t("app.clear")}
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-[var(--vk-fg-subtle)] hover:bg-[var(--vk-surface-hover)] hover:text-[var(--vk-fg)] cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          ) : (
+            <kbd className="pointer-events-none vk-mono absolute right-2 top-1/2 -translate-y-1/2 rounded-[5px] border border-[var(--vk-border)] bg-[var(--vk-bg-subtle)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--vk-fg-subtle)]">
+              Ctrl+K
+            </kbd>
+          )}
         </div>
 
         <div className="flex items-center justify-between gap-2">

@@ -94,10 +94,12 @@ export function TotpDisplay({ totp, onCopySecret }: TotpDisplayProps) {
   return (
     <div
       data-testid="totp-display"
-      className="grid grid-cols-1 items-start gap-2 border-b border-[var(--vk-border)] py-3.5 sm:grid-cols-[124px_1fr_auto] sm:items-center sm:gap-3.5"
+      className="grid grid-cols-1 items-start gap-2 border-b border-[var(--vk-border)] py-4 sm:grid-cols-[136px_1fr_auto] sm:items-center sm:gap-3.5"
     >
       <div>
-        <div className="text-xs font-medium text-[var(--vk-fg-subtle)]">{t("v2.totpCode")}</div>
+        <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--vk-fg-subtle)]">
+          {t("v2.totpCode")}
+        </div>
         {parsedMeta?.issuer ? (
           <div className="mt-0.5 truncate text-[11px] text-[var(--vk-fg-muted)]">
             {parsedMeta.issuer}

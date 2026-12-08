@@ -7,13 +7,12 @@ import {
   CopyCheck,
   KeyRound,
   RefreshCw,
-  Shield,
   ShieldAlert,
   ShieldCheck,
   Smartphone,
 } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Badge, Button, Card, EASE_OUT_EXPO } from "../components/index.js";
+import { Badge, Button, Card, EASE_OUT_EXPO, SpecularCard } from "../components/index.js";
 import { cn } from "../components/cn.js";
 import { useTranslation } from "../i18n/I18nProvider.js";
 import type { DecryptedItemEntry } from "../vault/types.js";
@@ -286,7 +285,7 @@ export function WatchtowerDashboard({
 
   const scoreTone =
     analysis.score >= 80
-      ? "text-[var(--vk-accent)]"
+      ? "text-[var(--vk-success)]"
       : analysis.score >= 50
         ? "text-[var(--vk-warning)]"
         : "text-[var(--vk-danger)]";
@@ -340,54 +339,31 @@ export function WatchtowerDashboard({
 
   return (
     <div className="h-full overflow-y-auto bg-[var(--vk-bg-subtle)] p-6 sm:p-8">
-      <div className="mx-auto max-w-4xl space-y-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h2 className="text-xl font-semibold tracking-tight text-[var(--vk-fg)]">
-              {t("watchtower.title")}
-            </h2>
-            <p className="mt-1 text-xs text-[var(--vk-fg-muted)]">{t("watchtower.subtitle")}</p>
-          </div>
-
-          {onCheckHibpPrefix ? (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              loading={scanningHibp}
-              disabled={!isOnline || uniquePasswords.length === 0}
-              onClick={() => void runHibpScan(true)}
-            >
-              <RefreshCw className={cn("h-3.5 w-3.5", scanningHibp && "animate-spin")} />
-              {scanningHibp ? t("watchtower.scanningBreaches") : t("watchtower.scanBreaches")}
-            </Button>
-          ) : null}
-        </div>
-
-        {/* Score Summary Card */}
-        <Card className="p-5 sm:p-6">
+      <div className="mx-auto max-w-5xl space-y-6">
+        {/* Hero Score Card */}
+        <SpecularCard className="p-6 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-6">
-            <div className="flex items-center gap-4">
-              <div className="relative flex h-16 w-16 shrink-0 items-center justify-center">
+            <div className="flex flex-wrap items-center gap-6">
+              <div className="relative flex h-[116px] w-[116px] shrink-0 items-center justify-center">
                 <svg
-                  width="64"
-                  height="64"
-                  viewBox="0 0 64 64"
+                  width="116"
+                  height="116"
+                  viewBox="0 0 116 116"
                   className="-rotate-90"
                   aria-hidden="true"
                 >
                   <circle
-                    cx="32"
-                    cy="32"
-                    r="26"
+                    cx="58"
+                    cy="58"
+                    r="48"
                     fill="none"
                     stroke="var(--vk-border)"
-                    strokeWidth="5"
+                    strokeWidth="9"
                   />
                   <motion.circle
-                    cx="32"
-                    cy="32"
-                    r="26"
+                    cx="58"
+                    cy="58"
+                    r="48"
                     fill="none"
                     stroke={
                       analysis.score >= 80
@@ -396,60 +372,64 @@ export function WatchtowerDashboard({
                           ? "var(--vk-warning)"
                           : "var(--vk-danger)"
                     }
-                    strokeWidth="5"
+                    strokeWidth="9"
                     strokeLinecap="round"
-                    strokeDasharray={2 * Math.PI * 26}
-                    initial={{ strokeDashoffset: 2 * Math.PI * 26 }}
+                    strokeDasharray={2 * Math.PI * 48}
+                    initial={{ strokeDashoffset: 2 * Math.PI * 48 }}
                     animate={{
-                      strokeDashoffset: 2 * Math.PI * 26 * (1 - analysis.score / 100),
+                      strokeDashoffset: 2 * Math.PI * 48 * (1 - analysis.score / 100),
                     }}
                     transition={{ duration: 0.65, ease: EASE_OUT_EXPO }}
                   />
                 </svg>
-                <Shield className={cn("absolute h-5 w-5", scoreTone)} />
-              </div>
-              <div>
-                <div className="text-xs font-medium text-[var(--vk-fg-muted)]">
-                  {t("watchtower.securityScore")}
-                </div>
-                <div className="mt-0.5 flex items-baseline gap-2">
+                <div className="absolute flex flex-col items-center leading-none">
                   <span
                     data-testid="watchtower-score"
-                    className={cn("text-4xl font-semibold tracking-tight vk-tabular", scoreTone)}
+                    className={cn("text-[28px] font-semibold tracking-tight vk-tabular", scoreTone)}
                   >
                     {analysis.score}
                   </span>
-                  <span className="text-sm text-[var(--vk-fg-muted)]">/ 100</span>
+                  <span className="mt-1 text-[11px] text-[var(--vk-fg-subtle)]">of 100</span>
                 </div>
-                <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[var(--vk-fg-muted)]">
+              </div>
+
+              <div className="min-w-0">
+                <div
+                  className={cn("text-[11px] font-semibold uppercase tracking-[0.06em]", scoreTone)}
+                >
+                  {t("watchtower.securityScore")}
+                </div>
+                <h2 className="mt-1 text-[22px] font-semibold tracking-tight text-[var(--vk-fg)]">
+                  {t("watchtower.title")}
+                </h2>
+                <p className="mt-1 max-w-xl text-[13px] text-[var(--vk-fg-muted)]">
+                  {t("watchtower.subtitle")}
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-[var(--vk-fg-subtle)]">
                   <span>{t("watchtower.scannedItems", { count: analysis.total })}</span>
-                  {hibpCheckedAt ? <span>{t("watchtower.hibpPrivacyNote")}</span> : null}
+                  {hibpCheckedAt ? (
+                    <>
+                      <span>•</span>
+                      <span>{t("watchtower.hibpPrivacyNote")}</span>
+                    </>
+                  ) : null}
                 </div>
               </div>
             </div>
 
-            <div className="w-full sm:w-56 space-y-1.5">
-              <div className="flex justify-between text-xs text-[var(--vk-fg-muted)]">
-                <span>{t("watchtower.healthLabel")}</span>
-                <span className="font-medium text-[var(--vk-fg)] vk-tabular">
-                  {analysis.score}%
-                </span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--vk-border)]">
-                <div
-                  className="h-full rounded-full transition-[width] duration-300"
-                  style={{
-                    width: `${analysis.score}%`,
-                    backgroundColor:
-                      analysis.score >= 80
-                        ? "var(--vk-success)"
-                        : analysis.score >= 50
-                          ? "var(--vk-warning)"
-                          : "var(--vk-danger)",
-                  }}
-                />
-              </div>
-            </div>
+            {onCheckHibpPrefix ? (
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                loading={scanningHibp}
+                disabled={!isOnline || uniquePasswords.length === 0}
+                onClick={() => void runHibpScan(true)}
+              >
+                <RefreshCw className={cn("h-3.5 w-3.5", scanningHibp && "animate-spin")} />
+                {scanningHibp ? t("watchtower.scanningBreaches") : t("watchtower.scanBreaches")}
+              </Button>
+            ) : null}
           </div>
 
           {hibpError ? (
@@ -463,10 +443,10 @@ export function WatchtowerDashboard({
               {t("watchtower.offlineHibpHint")}
             </div>
           ) : null}
-        </Card>
+        </SpecularCard>
 
         {/* Category Cards */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
           {categories.map((cat) => {
             const active = selectedCategory === cat.key;
             return (
@@ -482,20 +462,27 @@ export function WatchtowerDashboard({
                     : "border-[var(--vk-border)] bg-[var(--vk-bg-elevated)] hover:border-[var(--vk-border-strong)]",
                 )}
               >
-                <div className={cn("mb-2 flex items-center gap-1.5", cat.accentClass)}>
-                  {cat.icon}
+                <div className="flex w-full items-center justify-between text-xs text-[var(--vk-fg-subtle)]">
+                  <span>{cat.label}</span>
+                  <span className={cat.accentClass}>{cat.icon}</span>
                 </div>
-                <div className="text-2xl font-semibold tabular-nums">{cat.count}</div>
-                <div className="mt-0.5 text-xs text-[var(--vk-fg-muted)]">{cat.label}</div>
+                <div
+                  className={cn(
+                    "mt-2 text-[26px] font-semibold leading-none vk-tabular",
+                    cat.accentClass,
+                  )}
+                >
+                  {cat.count}
+                </div>
               </button>
             );
           })}
         </div>
 
         {/* Findings List */}
-        <Card className="p-5 space-y-4">
+        <Card className="p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold">
+            <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--vk-fg-subtle)]">
               {selectedCategory === "all"
                 ? t("watchtower.allFindings", { count: visibleFindings.length })
                 : t("watchtower.filteredFindings", {

@@ -184,16 +184,16 @@ export function PasswordGeneratorPanel({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-lg border border-[var(--vk-border)] bg-[var(--vk-bg-subtle)] p-4">
-        <div className="mb-3 flex items-center justify-between gap-2">
+    <div className="space-y-5">
+      <div className="rounded-xl border border-[var(--vk-border)] bg-[var(--vk-bg-subtle)] p-4 sm:p-5">
+        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
           <motion.code
             key={generated}
             initial={{ opacity: 0.45, filter: "blur(3px)" }}
             animate={{ opacity: 1, filter: "blur(0px)" }}
             transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
             data-testid="generated-password"
-            className="vk-mono block flex-1 break-all text-base font-medium leading-relaxed tracking-wide text-[var(--vk-fg)]"
+            className="vk-mono block flex-1 break-all text-lg font-medium leading-relaxed tracking-wide text-[var(--vk-fg)] sm:text-[19px]"
           >
             {Array.from(generated).map((ch, idx) =>
               ch >= "0" && ch <= "9" ? (
@@ -209,11 +209,11 @@ export function PasswordGeneratorPanel({
               ),
             )}
           </motion.code>
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-2">
             <Button
               type="button"
-              variant="ghost"
-              size="icon"
+              variant="secondary"
+              size="sm"
               onClick={regenerate}
               title={t("generator.regenerate")}
               aria-label={t("generator.regenerate")}
@@ -223,15 +223,12 @@ export function PasswordGeneratorPanel({
                 transition={SPRING_TACTILE}
                 className="inline-flex"
               >
-                <RefreshCw className="h-4 w-4" />
+                <RefreshCw className="h-3.5 w-3.5" />
               </motion.span>
+              <span className="hidden sm:inline">{t("generator.regenerate")}</span>
             </Button>
-            <Button type="button" variant="secondary" size="sm" onClick={() => void handleCopy()}>
-              {copied ? (
-                <Check className="h-3.5 w-3.5 text-[var(--vk-accent)]" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" />
-              )}
+            <Button type="button" variant="primary" size="sm" onClick={() => void handleCopy()}>
+              {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               {copied ? t("app.copied") : t("app.copy")}
             </Button>
           </div>
@@ -268,8 +265,8 @@ export function PasswordGeneratorPanel({
               className="w-full accent-[var(--vk-accent)]"
             />
           </div>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <label className="flex items-center justify-between rounded-xl border border-[var(--vk-border)] px-3 py-2 text-xs">
+          <div className="divide-y divide-[var(--vk-border)] border-t border-[var(--vk-border)]">
+            <label className="flex items-center justify-between py-2.5 text-[13px] text-[var(--vk-fg)] cursor-pointer">
               <span>{t("generator.uppercase")}</span>
               <Switch
                 checked={uppercase}
@@ -278,7 +275,7 @@ export function PasswordGeneratorPanel({
                 }
               />
             </label>
-            <label className="flex items-center justify-between rounded-xl border border-[var(--vk-border)] px-3 py-2 text-xs">
+            <label className="flex items-center justify-between py-2.5 text-[13px] text-[var(--vk-fg)] cursor-pointer">
               <span>{t("generator.lowercase")}</span>
               <Switch
                 checked={lowercase}
@@ -287,7 +284,7 @@ export function PasswordGeneratorPanel({
                 }
               />
             </label>
-            <label className="flex items-center justify-between rounded-xl border border-[var(--vk-border)] px-3 py-2 text-xs">
+            <label className="flex items-center justify-between py-2.5 text-[13px] text-[var(--vk-fg)] cursor-pointer">
               <span>{t("generator.digits")}</span>
               <Switch
                 checked={digits}
@@ -296,7 +293,7 @@ export function PasswordGeneratorPanel({
                 }
               />
             </label>
-            <label className="flex items-center justify-between rounded-xl border border-[var(--vk-border)] px-3 py-2 text-xs">
+            <label className="flex items-center justify-between py-2.5 text-[13px] text-[var(--vk-fg)] cursor-pointer">
               <span>{t("generator.symbols")}</span>
               <Switch
                 checked={symbols}
@@ -305,11 +302,11 @@ export function PasswordGeneratorPanel({
                 }
               />
             </label>
+            <label className="flex items-center justify-between py-2.5 text-[13px] text-[var(--vk-fg)] cursor-pointer">
+              <span>{t("generator.excludeAmbiguous")}</span>
+              <Switch checked={excludeAmbiguous} onCheckedChange={setExcludeAmbiguous} />
+            </label>
           </div>
-          <label className="flex items-center justify-between rounded-xl border border-[var(--vk-border)] px-3 py-2 text-xs">
-            <span>{t("generator.excludeAmbiguous")}</span>
-            <Switch checked={excludeAmbiguous} onCheckedChange={setExcludeAmbiguous} />
-          </label>
         </div>
       ) : null}
 

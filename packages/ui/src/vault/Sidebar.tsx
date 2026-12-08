@@ -180,7 +180,7 @@ export function Sidebar({
           </div>
 
           <div>
-            <div className="mb-1.5 px-2.5 text-xs font-medium text-[var(--vk-fg-subtle)]">
+            <div className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--vk-fg-subtle)]">
               {t("vault.types")}
             </div>
             <div className="space-y-0.5">
@@ -201,7 +201,7 @@ export function Sidebar({
 
           <div>
             <div className="mb-1.5 flex items-center justify-between px-2.5">
-              <span className="text-xs font-medium text-[var(--vk-fg-subtle)]">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--vk-fg-subtle)]">
                 {t("vault.folders")}
               </span>
               <button
@@ -295,7 +295,7 @@ export function Sidebar({
 
           <div>
             <div className="mb-1.5 flex items-center justify-between px-2.5">
-              <span className="text-xs font-medium text-[var(--vk-fg-subtle)]">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--vk-fg-subtle)]">
                 {t("vault.tags")}
               </span>
               <button

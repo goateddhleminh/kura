@@ -8,9 +8,9 @@ import type {
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import {
   FileSpreadsheet,
-  KeyRound,
   Lock,
   Menu,
+  Plus,
   RefreshCw,
   Settings,
   Shield,
@@ -21,7 +21,15 @@ import {
   X,
 } from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Badge, Button, Card, EASE_OUT_EXPO, SPRING_CRISP, useToast } from "../components/index.js";
+import {
+  Badge,
+  Button,
+  EASE_OUT_EXPO,
+  SPRING_CRISP,
+  SpecularCard,
+  VaultTumblerEmblem,
+  useToast,
+} from "../components/index.js";
 import { cn } from "../components/cn.js";
 import { PasswordGeneratorPanel } from "../generator/PasswordGeneratorPanel.js";
 import { useTranslation } from "../i18n/I18nProvider.js";
@@ -266,10 +274,10 @@ export function VaultShell(props: VaultShellProps) {
   return (
     <div className="flex h-screen w-full flex-col overflow-hidden bg-[var(--vk-bg)] text-[var(--vk-fg)]">
       {/* Top Navigation Chrome */}
-      <header className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-[var(--vk-border)] bg-[var(--vk-bg-elevated)]">
-        <div className="flex h-full items-center">
+      <header className="flex h-13 shrink-0 items-center justify-between gap-2 border-b border-[var(--vk-border)] bg-[var(--vk-bg-elevated)]">
+        <div className="flex h-full min-w-0 flex-1 items-center">
           {/* Brand zone aligned cleanly with left rail width on desktop */}
-          <div className="flex h-full items-center gap-2.5 px-3 sm:px-4 md:w-60 md:border-r md:border-[var(--vk-border)] md:bg-[var(--vk-rail-bg)]">
+          <div className="flex h-full shrink-0 items-center gap-2.5 px-3 sm:px-4 md:w-60 md:border-r md:border-[var(--vk-border)] md:bg-[var(--vk-rail-bg)]">
             {activeTab === "vault" ? (
               <Button
                 type="button"
@@ -284,10 +292,8 @@ export function VaultShell(props: VaultShellProps) {
             ) : null}
 
             <div className="flex items-center gap-2.5">
-              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--vk-accent)] text-[var(--vk-accent-fg)] shadow-[var(--vk-shadow-sm)]">
-                <KeyRound className="h-3.5 w-3.5" />
-              </div>
-              <span className="hidden text-sm font-semibold tracking-tight text-[var(--vk-fg)] sm:inline">
+              <VaultTumblerEmblem size={28} spinning={isSyncing} className="rounded-lg" />
+              <span className="hidden text-[15px] font-semibold tracking-tight text-[var(--vk-fg)] sm:inline">
                 {t("app.name")}
               </span>
             </div>
@@ -295,7 +301,7 @@ export function VaultShell(props: VaultShellProps) {
 
           <LayoutGroup id="vk-primary-nav">
             <nav
-              className="flex h-full items-center gap-3.5 px-3 sm:gap-5 sm:px-5"
+              className="flex h-full min-w-0 items-center gap-2.5 overflow-x-auto px-3 lg:gap-4 lg:px-4 xl:gap-5 xl:px-5"
               aria-label="Primary"
             >
               {navTabs.map((tab) => {
@@ -328,14 +334,14 @@ export function VaultShell(props: VaultShellProps) {
           </LayoutGroup>
         </div>
 
-        <div className="flex items-center gap-2 pr-3 sm:pr-5">
+        <div className="flex shrink-0 items-center gap-1.5 pr-3 xl:gap-2 xl:pr-4">
           {pendingMutationsCount > 0 ? (
             <Badge variant="warning">
               {t("app.pendingMutations", { count: pendingMutationsCount })}
             </Badge>
           ) : null}
 
-          <Badge variant={isOnline ? "success" : "muted"} className="hidden sm:inline-flex">
+          <Badge variant={isOnline ? "success" : "muted"} className="hidden lg:inline-flex">
             {isOnline ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
             {isOnline ? t("app.online") : t("app.offline")}
           </Badge>
@@ -350,7 +356,7 @@ export function VaultShell(props: VaultShellProps) {
             aria-label={t("app.syncNow")}
           >
             <RefreshCw className={cn("h-3.5 w-3.5", isSyncing && "animate-spin")} />
-            <span className="hidden lg:inline">
+            <span className="hidden 2xl:inline">
               {isSyncing ? t("app.syncing") : t("app.syncNow")}
             </span>
           </Button>
@@ -361,9 +367,25 @@ export function VaultShell(props: VaultShellProps) {
             size="sm"
             onClick={() => void onLock()}
             title={`${t("auth.lockVault")} (Ctrl+L)`}
+            aria-label={t("auth.lockVault")}
           >
             <Lock className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">{t("auth.lockVault")}</span>
+            <span className="hidden xl:inline">{t("auth.lockVault")}</span>
+          </Button>
+
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            onClick={() => {
+              setActiveTab("vault");
+              setEditorState({ mode: "create" });
+            }}
+            title={`${t("vault.newItem")} (Ctrl+N)`}
+            aria-label={t("vault.newItem")}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">{t("vault.newItem")}</span>
           </Button>
         </div>
       </header>
@@ -553,13 +575,13 @@ export function VaultShell(props: VaultShellProps) {
               transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
               className="h-full overflow-y-auto bg-[var(--vk-bg-subtle)] p-6 sm:p-8"
             >
-              <div className="mx-auto max-w-xl">
-                <div className="mb-5">
-                  <h2 className="text-xl font-semibold tracking-tight text-[var(--vk-fg)]">
-                    {t("generator.title")}
-                  </h2>
-                </div>
-                <Card className="p-6">
+              <div className="mx-auto max-w-2xl">
+                <SpecularCard className="p-6 sm:p-8">
+                  <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-[22px] font-semibold tracking-tight text-[var(--vk-fg)]">
+                      {t("generator.title")}
+                    </h2>
+                  </div>
                   <PasswordGeneratorPanel
                     defaultOptions={settings.defaultGeneratorOptions}
                     onOptionsChange={(opts) =>
@@ -567,7 +589,7 @@ export function VaultShell(props: VaultShellProps) {
                     }
                     onCopyPassword={(pw) => handleCopyWithToast(t("vault.fields.password"), pw)}
                   />
-                </Card>
+                </SpecularCard>
               </div>
             </motion.div>
           ) : null}

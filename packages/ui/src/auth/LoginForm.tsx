@@ -288,18 +288,42 @@ export function LoginForm({
       transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
       className="w-full max-w-md"
     >
-      <SpecularCard className="w-full p-6 sm:p-8">
-        <div className="mb-6 flex items-center gap-3.5">
+      <SpecularCard className="w-full p-7 sm:p-8">
+        <div className="mb-6 flex flex-col items-center text-center">
           <VaultTumblerEmblem
             activityStep={password.length}
             spinning={loading}
             errorCount={errorCount}
-            size={42}
+            size={44}
           />
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight">{t("auth.signInTitle")}</h1>
-            <p className="text-xs text-[var(--vk-fg-muted)]">{t("auth.signInSubtitle")}</p>
-          </div>
+          <h1 className="mt-3.5 text-[22px] font-semibold tracking-tight text-[var(--vk-fg)]">
+            {t("auth.signInTitle")}
+          </h1>
+          <p className="mt-1 text-xs text-[var(--vk-fg-subtle)]">{t("auth.signInSubtitle")}</p>
+        </div>
+
+        <div
+          role="tablist"
+          aria-label="Authentication mode"
+          className="mb-5 grid grid-cols-2 gap-1 rounded-[9px] bg-[var(--vk-bg-subtle)] p-[3px]"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={true}
+            className="rounded-[7px] bg-[var(--vk-bg-elevated)] py-1.5 text-[13px] font-semibold text-[var(--vk-fg)] shadow-[var(--vk-shadow-sm)] cursor-default"
+          >
+            {t("auth.signIn")}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={false}
+            onClick={onSwitchToSignup}
+            className="rounded-[7px] py-1.5 text-[13px] font-medium text-[var(--vk-fg-muted)] transition-colors hover:text-[var(--vk-fg)] cursor-pointer"
+          >
+            {t("auth.createAccount")}
+          </button>
         </div>
 
         <form onSubmit={(e) => void handlePasswordSubmit(e)} className="space-y-4">

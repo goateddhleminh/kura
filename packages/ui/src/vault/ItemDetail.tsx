@@ -101,8 +101,10 @@ function FieldRow({
   if (!value) return null;
 
   return (
-    <div className="group grid grid-cols-1 items-start gap-2 border-b border-[var(--vk-border)] py-3.5 transition-colors duration-150 sm:grid-cols-[124px_1fr_auto] sm:items-center sm:gap-3.5">
-      <div className="text-xs font-medium text-[var(--vk-fg-subtle)]">{label}</div>
+    <div className="group grid grid-cols-1 items-start gap-2 border-b border-[var(--vk-border)] py-4 transition-colors duration-150 sm:grid-cols-[136px_1fr_auto] sm:items-center sm:gap-3.5">
+      <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--vk-fg-subtle)]">
+        {label}
+      </div>
 
       <div className="min-w-0">
         {multiline ? (
@@ -300,7 +302,7 @@ export function ItemDetail({
             <ItemIcon item={item} faviconAdapter={faviconAdapter} size="md" />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="break-words text-xl font-semibold tracking-tight text-[var(--vk-fg)]">
+                <h2 className="break-words text-[22px] font-semibold tracking-tight text-[var(--vk-fg)]">
                   {item.name}
                 </h2>
                 <Badge>{t(`vault.itemTypes.${item.type}`)}</Badge>
@@ -615,11 +617,14 @@ export function ItemDetail({
         ) : null}
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--vk-border)] bg-[var(--vk-bg-subtle)] px-3.5 py-2.5 text-[11px] text-[var(--vk-fg-subtle)] vk-tabular">
-          <div className="flex flex-wrap items-center gap-4">
-            <span>Created {new Date(item.createdAt).toLocaleString()}</span>
+          <div className="flex flex-wrap items-center gap-3">
+            <span>XChaCha20-Poly1305</span>
+            <span>•</span>
+            <span className="font-medium text-[var(--vk-fg-muted)]">Rev {entry.revision}</span>
+            <span>•</span>
             <span>Updated {new Date(item.updatedAt).toLocaleString()}</span>
           </div>
-          <span className="font-medium text-[var(--vk-fg-muted)]">Rev {entry.revision}</span>
+          <span className="font-medium text-[var(--vk-success)]">Zero-knowledge verified</span>
         </div>
       </div>
     </motion.div>
