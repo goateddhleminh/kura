@@ -449,4 +449,70 @@ describe("Code review regression tests (@vaultkey/ui)", () => {
     expect(onMinimize).toHaveBeenCalledTimes(1);
     expect(onToggleMaximize).toHaveBeenCalledTimes(1);
   });
+
+  it("allows dragging split pane dividers to widen/narrow Sidebar and Account List and double-click to reset", () => {
+    Object.defineProperty(window, "innerWidth", { value: 1440, configurable: true });
+    const onUpdateSettings = vi.fn();
+
+    const { container } = render(
+      <I18nProvider locale="en">
+        <ToastProvider>
+          <VaultShell
+            vaultId="11111111-1111-4111-8111-111111111111"
+            email="test@vaultkey.app"
+            currentKeys={DUMMY_KEYS}
+            items={[]}
+            folders={[]}
+            tags={[]}
+            settings={DEFAULT_SETTINGS}
+            isOnline={true}
+            isSyncing={false}
+            pendingMutationsCount={0}
+            clipboardStatus={{ active: false, remainingSeconds: 0, digest: null }}
+            onSyncNow={vi.fn()}
+            onLock={vi.fn()}
+            onCopySecret={vi.fn()}
+            onSaveItem={vi.fn()}
+            onMoveToTrash={vi.fn()}
+            onRestoreItem={vi.fn()}
+            onPermanentDeleteItem={vi.fn()}
+            onKeepConflictBoth={vi.fn()}
+            onDiscardConflictCopy={vi.fn()}
+            onCreateFolder={vi.fn()}
+            onRenameFolder={vi.fn()}
+            onDeleteFolder={vi.fn()}
+            onCreateTag={vi.fn()}
+            onUpdateSettings={onUpdateSettings}
+            onChangeMasterPassword={vi.fn()}
+            onDeleteAccount={vi.fn()}
+          />
+        </ToastProvider>
+      </I18nProvider>,
+    );
+
+    const stage = container.querySelector(".vk-glass-stage") as HTMLElement;
+    const sidebarDivider = screen.getByTestId("divider-sidebar");
+    const listDivider = screen.getByTestId("divider-list");
+
+    // Drag sidebar wider (+44px: 256 -> 300)
+    fireEvent.mouseDown(sidebarDivider, { button: 0, clientX: 256 });
+    fireEvent.mouseMove(window, { clientX: 300 });
+    fireEvent.mouseUp(window, { clientX: 300 });
+
+    expect(stage.style.getPropertyValue("--vk-sidebar-w")).toBe("300px");
+    expect(onUpdateSettings).toHaveBeenCalledWith({ sidebarWidth: 300 });
+
+    // Drag account list narrower (-60px: 380 -> 320)
+    fireEvent.mouseDown(listDivider, { button: 0, clientX: 680 });
+    fireEvent.mouseMove(window, { clientX: 620 });
+    fireEvent.mouseUp(window, { clientX: 620 });
+
+    expect(stage.style.getPropertyValue("--vk-list-w")).toBe("320px");
+    expect(onUpdateSettings).toHaveBeenCalledWith({ listWidth: 320 });
+
+    // Double-click resets list width back to default 380px
+    fireEvent.doubleClick(listDivider);
+    expect(stage.style.getPropertyValue("--vk-list-w")).toBe("380px");
+    expect(onUpdateSettings).toHaveBeenCalledWith({ listWidth: 380 });
+  });
 });

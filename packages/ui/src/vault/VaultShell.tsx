@@ -28,6 +28,7 @@ import {
   MacWindowControls,
   SPRING_CRISP,
   SpecularCard,
+  SplitDivider,
   VaultTumblerEmblem,
   useToast,
   type WindowControls,
@@ -95,6 +96,20 @@ export interface VaultShellProps {
   renderVersionHistorySlot?: (entry: DecryptedItemEntry) => React.ReactNode;
 }
 
+const DEFAULT_SIDEBAR_WIDTH = 256;
+const MIN_SIDEBAR_WIDTH = 200;
+const MAX_SIDEBAR_WIDTH = 380;
+
+const DEFAULT_LIST_WIDTH = 380;
+const MIN_LIST_WIDTH = 260;
+const MAX_LIST_WIDTH = 620;
+const MIN_DETAIL_WIDTH = 320;
+
+function clampWidth(val: number | undefined, fallback: number, min: number, max: number): number {
+  if (typeof val !== "number" || !Number.isFinite(val)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(val)));
+}
+
 export function VaultShell(props: VaultShellProps) {
   const {
     vaultId,
@@ -150,6 +165,57 @@ export function VaultShell(props: VaultShellProps) {
     { mode: "closed" } | { mode: "create" } | { mode: "edit"; item: VaultItem }
   >({ mode: "closed" });
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [sidebarWidth, setSidebarWidth] = useState(() =>
+    clampWidth(settings.sidebarWidth, DEFAULT_SIDEBAR_WIDTH, MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH),
+  );
+  const [listWidth, setListWidth] = useState(() =>
+    clampWidth(settings.listWidth, DEFAULT_LIST_WIDTH, MIN_LIST_WIDTH, MAX_LIST_WIDTH),
+  );
+
+  useEffect(() => {
+    if (typeof settings.sidebarWidth === "number") {
+      setSidebarWidth(
+        clampWidth(
+          settings.sidebarWidth,
+          DEFAULT_SIDEBAR_WIDTH,
+          MIN_SIDEBAR_WIDTH,
+          MAX_SIDEBAR_WIDTH,
+        ),
+      );
+    }
+  }, [settings.sidebarWidth]);
+
+  useEffect(() => {
+    if (typeof settings.listWidth === "number") {
+      setListWidth(
+        clampWidth(settings.listWidth, DEFAULT_LIST_WIDTH, MIN_LIST_WIDTH, MAX_LIST_WIDTH),
+      );
+    }
+  }, [settings.listWidth]);
+
+  const [viewportWidth, setViewportWidth] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth : 1280,
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  const maxSidebarAllowed = Math.max(
+    MIN_SIDEBAR_WIDTH,
+    Math.min(MAX_SIDEBAR_WIDTH, viewportWidth - listWidth - MIN_DETAIL_WIDTH),
+  );
+
+  const maxListAllowed = Math.max(
+    MIN_LIST_WIDTH,
+    Math.min(MAX_LIST_WIDTH, viewportWidth - sidebarWidth - MIN_DETAIL_WIDTH),
+  );
+
+  const effectiveSidebarWidth = Math.min(sidebarWidth, maxSidebarAllowed);
+  const effectiveListWidth = Math.min(listWidth, maxListAllowed);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const pendingSearchFocusRef = useRef(false);
@@ -356,7 +422,15 @@ export function VaultShell(props: VaultShellProps) {
   };
 
   return (
-    <div className="vk-glass-stage flex h-screen w-full flex-col overflow-hidden text-[var(--vk-fg)]">
+    <div
+      className="vk-glass-stage flex h-screen w-full flex-col overflow-hidden text-[var(--vk-fg)]"
+      style={
+        {
+          "--vk-sidebar-w": `${effectiveSidebarWidth}px`,
+          "--vk-list-w": `${effectiveListWidth}px`,
+        } as React.CSSProperties
+      }
+    >
       <div className="vk-glass-window flex h-full w-full flex-col overflow-hidden">
         {/* Top Navigation Chrome (MacBook frameless titlebar + drag region) */}
         <header
@@ -366,10 +440,10 @@ export function VaultShell(props: VaultShellProps) {
           className="vk-glass-header flex h-12 shrink-0 select-none items-center justify-between gap-2"
         >
           <div className="flex h-full min-w-0 flex-1 items-center" data-tauri-drag-region>
-            {/* Brand zone aligned cleanly with left rail width on desktop */}
+            {/* Brand zone aligned cleanly with resizable left rail width on desktop */}
             <div
               data-tauri-drag-region
-              className="flex h-full shrink-0 items-center gap-3 px-3.5 md:w-64 md:border-r md:border-white/12"
+              className="flex h-full shrink-0 items-center gap-3 px-3.5 md:w-[var(--vk-sidebar-w)] md:border-r md:border-white/12"
             >
               {windowControls ? <MacWindowControls controls={windowControls} /> : null}
 
@@ -556,8 +630,11 @@ export function VaultShell(props: VaultShellProps) {
                   ) : null}
                 </AnimatePresence>
 
-                {/* Pane 1: Sidebar (desktop) */}
-                <div className="vk-glass-pane-rail hidden w-64 shrink-0 border-r border-[var(--vk-border)] md:block">
+                {/* Pane 1: Sidebar (desktop, resizable) */}
+                <div
+                  data-testid="vault-pane-sidebar"
+                  className="vk-glass-pane-rail hidden shrink-0 border-r border-[var(--vk-border)] md:block md:w-[var(--vk-sidebar-w)]"
+                >
                   <Sidebar
                     email={email}
                     items={items}
@@ -576,10 +653,22 @@ export function VaultShell(props: VaultShellProps) {
                   />
                 </div>
 
-                {/* Pane 2: Item List */}
+                <SplitDivider
+                  testId="divider-sidebar"
+                  label={locale === "vi" ? "Chỉnh độ rộng thanh bên" : "Resize sidebar"}
+                  value={sidebarWidth}
+                  min={MIN_SIDEBAR_WIDTH}
+                  max={maxSidebarAllowed}
+                  defaultValue={DEFAULT_SIDEBAR_WIDTH}
+                  onChange={setSidebarWidth}
+                  onCommit={(next) => void onUpdateSettings({ sidebarWidth: next })}
+                />
+
+                {/* Pane 2: Item List (resizable on desktop) */}
                 <div
+                  data-testid="vault-pane-list"
                   className={cn(
-                    "w-full shrink-0 md:w-[368px] lg:w-[396px]",
+                    "w-full shrink-0 md:w-[var(--vk-list-w)]",
                     (selectedEntry || editorState.mode !== "closed") && "hidden md:block",
                   )}
                 >
@@ -605,6 +694,19 @@ export function VaultShell(props: VaultShellProps) {
                     activeSectionTitle={activeSectionTitle}
                   />
                 </div>
+
+                <SplitDivider
+                  testId="divider-list"
+                  label={
+                    locale === "vi" ? "Chỉnh độ rộng danh sách tài khoản" : "Resize account list"
+                  }
+                  value={listWidth}
+                  min={MIN_LIST_WIDTH}
+                  max={maxListAllowed}
+                  defaultValue={DEFAULT_LIST_WIDTH}
+                  onChange={setListWidth}
+                  onCommit={(next) => void onUpdateSettings({ listWidth: next })}
+                />
 
                 {/* Pane 3: Item Detail or Editor */}
                 <main

@@ -17,6 +17,8 @@ export interface UserSettings {
   clipboardClearSeconds: number; // default 30
   theme: ThemeMode;
   locale: Locale;
+  sidebarWidth?: number;
+  listWidth?: number;
   defaultGeneratorOptions: PasswordGeneratorOptions;
   screenCaptureProtection: boolean;
 }

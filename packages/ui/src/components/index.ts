@@ -9,3 +9,4 @@ export * from "./Select.js";
 export * from "./Toast.js";
 export * from "./Motion.js";
 export * from "./MacWindowControls.js";
+export * from "./SplitDivider.js";
