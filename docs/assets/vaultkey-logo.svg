@@ -1,52 +1,52 @@
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <!-- Deep Sapphire to Signature Cobalt Squircle Ground -->
+    <!-- Deep Obsidian Monochrome Squircle Ground -->
     <linearGradient id="vk-bg" x1="110" y1="76" x2="920" y2="948" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0F172A"/>
-      <stop offset="28%" stop-color="#1E3A8A"/>
-      <stop offset="72%" stop-color="#2563EB"/>
-      <stop offset="100%" stop-color="#0EA5E9"/>
+      <stop offset="0%" stop-color="#09090B"/>
+      <stop offset="32%" stop-color="#18181B"/>
+      <stop offset="72%" stop-color="#27272A"/>
+      <stop offset="100%" stop-color="#0A0A0C"/>
     </linearGradient>
 
-    <!-- Soft top-left prism sheen -->
+    <!-- Soft top-left monochrome specular sheen -->
     <radialGradient id="vk-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(260 190) rotate(42) scale(740 620)">
-      <stop offset="0%" stop-color="#93C5FD" stop-opacity="0.34"/>
-      <stop offset="55%" stop-color="#3B82F6" stop-opacity="0.08"/>
-      <stop offset="100%" stop-color="#0F172A" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#E4E4E7" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#09090B" stop-opacity="0"/>
     </radialGradient>
 
     <!-- Inner squircle specular rim -->
     <linearGradient id="vk-rim" x1="512" y1="48" x2="512" y2="976" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
-      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.06"/>
-      <stop offset="100%" stop-color="#7DD3FC" stop-opacity="0.22"/>
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.36"/>
+      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#D4D4D8" stop-opacity="0.22"/>
     </linearGradient>
 
-    <!-- Back luminous ice-cyan prism shield (ProtonPass-inspired layered depth) -->
+    <!-- Back layered frosted monochrome shield -->
     <linearGradient id="vk-back-shield" x1="420" y1="184" x2="812" y2="754" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#7DD3FC" stop-opacity="0.72"/>
-      <stop offset="55%" stop-color="#38BDF8" stop-opacity="0.44"/>
-      <stop offset="100%" stop-color="#93C5FD" stop-opacity="0.16"/>
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.44"/>
+      <stop offset="55%" stop-color="#D4D4D8" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#A1A1AA" stop-opacity="0.10"/>
     </linearGradient>
 
-    <!-- Front pure geometric vault shield -->
+    <!-- Front pure white geometric vault shield -->
     <linearGradient id="vk-front-shield" x1="280" y1="226" x2="720" y2="834" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="70%" stop-color="#F2F7FF"/>
-      <stop offset="100%" stop-color="#DBEAFE"/>
+      <stop offset="70%" stop-color="#F4F4F5"/>
+      <stop offset="100%" stop-color="#E4E4E7"/>
     </linearGradient>
 
-    <!-- Subtle right-half geometric facet (NordPass-inspired architectural precision) -->
+    <!-- Subtle right-half silver architectural facet -->
     <linearGradient id="vk-facet" x1="496" y1="236" x2="752" y2="796" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#BFDBFE" stop-opacity="0.20"/>
-      <stop offset="100%" stop-color="#60A5FA" stop-opacity="0.32"/>
+      <stop offset="0%" stop-color="#A1A1AA" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#52525B" stop-opacity="0.26"/>
     </linearGradient>
 
-    <!-- Carved precision keyway core -->
+    <!-- Carved obsidian keyway core -->
     <linearGradient id="vk-keyway" x1="496" y1="398" x2="496" y2="682" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2563EB"/>
-      <stop offset="52%" stop-color="#1D4ED8"/>
-      <stop offset="100%" stop-color="#0F172A"/>
+      <stop offset="0%" stop-color="#18181B"/>
+      <stop offset="52%" stop-color="#09090B"/>
+      <stop offset="100%" stop-color="#000000"/>
     </linearGradient>
   </defs>
 
@@ -55,20 +55,20 @@
   <rect x="48" y="48" width="928" height="928" rx="220" fill="url(#vk-glow)"/>
   <rect x="52" y="52" width="920" height="920" rx="216" stroke="url(#vk-rim)" stroke-width="8"/>
 
-  <!-- Back Layered Translucent Ice-Cyan Shield -->
+  <!-- Back Layered Translucent Monochrome Shield -->
   <path
     d="M562 184 L782 264 C796 269 806 283 806 298 V466 C806 606 702 714 562 764 C422 714 318 606 318 466 V298 C318 283 328 269 342 264 Z"
     fill="url(#vk-back-shield)"
-    stroke="#E0F2FE"
-    stroke-opacity="0.38"
+    stroke="#FFFFFF"
+    stroke-opacity="0.34"
     stroke-width="6"
   />
 
   <!-- Clean depth shadow under front crest -->
   <path
     d="M496 262 L730 348 C744 353 754 367 754 382 V552 C754 696 646 804 496 854 C346 804 238 696 238 552 V382 C238 367 248 353 262 348 Z"
-    fill="#091124"
-    fill-opacity="0.28"
+    fill="#000000"
+    fill-opacity="0.34"
   />
 
   <!-- Front Crisp Geometric Vault Shield -->

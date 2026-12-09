@@ -93,10 +93,10 @@ export function VaultTumblerEmblem({
             y2="948"
             gradientUnits="userSpaceOnUse"
           >
-            <stop offset="0%" stopColor="#0F172A" />
-            <stop offset="28%" stopColor="#1E3A8A" />
-            <stop offset="72%" stopColor="#2563EB" />
-            <stop offset="100%" stopColor="#0EA5E9" />
+            <stop offset="0%" stopColor="#09090B" />
+            <stop offset="32%" stopColor="#18181B" />
+            <stop offset="72%" stopColor="#27272A" />
+            <stop offset="100%" stopColor="#0A0A0C" />
           </linearGradient>
           <radialGradient
             id={`${uid}-glow`}
@@ -106,9 +106,9 @@ export function VaultTumblerEmblem({
             gradientUnits="userSpaceOnUse"
             gradientTransform="translate(260 190) rotate(42) scale(740 620)"
           >
-            <stop offset="0%" stopColor="#93C5FD" stopOpacity="0.34" />
-            <stop offset="55%" stopColor="#3B82F6" stopOpacity="0.08" />
-            <stop offset="100%" stopColor="#0F172A" stopOpacity="0" />
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.22" />
+            <stop offset="55%" stopColor="#E4E4E7" stopOpacity="0.05" />
+            <stop offset="100%" stopColor="#09090B" stopOpacity="0" />
           </radialGradient>
           <linearGradient
             id={`${uid}-back`}
@@ -118,9 +118,9 @@ export function VaultTumblerEmblem({
             y2="754"
             gradientUnits="userSpaceOnUse"
           >
-            <stop offset="0%" stopColor="#7DD3FC" stopOpacity="0.72" />
-            <stop offset="55%" stopColor="#38BDF8" stopOpacity="0.44" />
-            <stop offset="100%" stopColor="#93C5FD" stopOpacity="0.16" />
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.44" />
+            <stop offset="55%" stopColor="#D4D4D8" stopOpacity="0.24" />
+            <stop offset="100%" stopColor="#A1A1AA" stopOpacity="0.10" />
           </linearGradient>
           <linearGradient
             id={`${uid}-front`}
@@ -131,8 +131,8 @@ export function VaultTumblerEmblem({
             gradientUnits="userSpaceOnUse"
           >
             <stop offset="0%" stopColor="#FFFFFF" />
-            <stop offset="70%" stopColor="#F2F7FF" />
-            <stop offset="100%" stopColor="#DBEAFE" />
+            <stop offset="70%" stopColor="#F4F4F5" />
+            <stop offset="100%" stopColor="#E4E4E7" />
           </linearGradient>
           <linearGradient
             id={`${uid}-facet`}
@@ -142,8 +142,8 @@ export function VaultTumblerEmblem({
             y2="796"
             gradientUnits="userSpaceOnUse"
           >
-            <stop offset="0%" stopColor="#BFDBFE" stopOpacity="0.20" />
-            <stop offset="100%" stopColor="#60A5FA" stopOpacity="0.32" />
+            <stop offset="0%" stopColor="#A1A1AA" stopOpacity="0.16" />
+            <stop offset="100%" stopColor="#52525B" stopOpacity="0.26" />
           </linearGradient>
           <linearGradient
             id={`${uid}-key`}
@@ -153,21 +153,21 @@ export function VaultTumblerEmblem({
             y2="682"
             gradientUnits="userSpaceOnUse"
           >
-            <stop offset="0%" stopColor="#2563EB" />
-            <stop offset="52%" stopColor="#1D4ED8" />
-            <stop offset="100%" stopColor="#0F172A" />
+            <stop offset="0%" stopColor="#18181B" />
+            <stop offset="52%" stopColor="#09090B" />
+            <stop offset="100%" stopColor="#000000" />
           </linearGradient>
         </defs>
 
         <rect width="1024" height="1024" fill={`url(#${uid}-bg)`} />
         <rect width="1024" height="1024" fill={`url(#${uid}-glow)`} />
 
-        {/* Back layered ice-cyan prism shield */}
+        {/* Back layered frosted monochrome shield */}
         <path
           d="M568 156 L802 240 C816 245 826 259 826 274 V454 C826 602 716 716 568 770 C420 716 310 602 310 454 V274 C310 259 320 245 334 240 Z"
           fill={`url(#${uid}-back)`}
-          stroke="#E0F2FE"
-          strokeOpacity="0.36"
+          stroke="#FFFFFF"
+          strokeOpacity="0.34"
           strokeWidth="12"
         />
 
@@ -193,7 +193,7 @@ export function VaultTumblerEmblem({
             cx="512"
             cy="512"
             r="456"
-            stroke="#E0F2FE"
+            stroke="#FFFFFF"
             strokeOpacity="0.72"
             strokeWidth="28"
             strokeLinecap="round"
