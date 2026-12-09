@@ -515,4 +515,118 @@ describe("Code review regression tests (@vaultkey/ui)", () => {
     expect(stage.style.getPropertyValue("--vk-list-w")).toBe("380px");
     expect(onUpdateSettings).toHaveBeenCalledWith({ listWidth: 380 });
   });
+
+  it("supports Google/Gmail sign-in method, clickable linked provider account reference, and reverse backlinks", async () => {
+    const gmailId = "66666666-6666-4666-8666-666666666601";
+    const chessId = "66666666-6666-4666-8666-666666666602";
+    const onCopySecret = vi.fn();
+
+    const entries: DecryptedItemEntry[] = [
+      {
+        item: {
+          id: gmailId,
+          vaultId: "11111111-1111-4111-8111-111111111111",
+          folderId: null,
+          tagIds: [],
+          type: "login",
+          name: "Main Gmail",
+          username: "gamer@gmail.com",
+          password: "GmailMasterPassword!2026",
+          urls: ["https://mail.google.com"],
+          favorite: false,
+          note: "",
+          customFields: [],
+          createdAt: "2026-12-01T00:00:00.000Z",
+          updatedAt: "2026-12-08T00:00:00.000Z",
+        },
+        revision: 1,
+        syncSeq: 1,
+        deletedAt: null,
+      },
+      {
+        item: {
+          id: chessId,
+          vaultId: "11111111-1111-4111-8111-111111111111",
+          folderId: null,
+          tagIds: [],
+          type: "login",
+          loginMethod: "google",
+          linkedAccountId: gmailId,
+          name: "Chess Alt",
+          username: "",
+          password: "",
+          urls: ["https://chess.com"],
+          favorite: false,
+          note: "",
+          customFields: [],
+          createdAt: "2026-12-01T00:00:00.000Z",
+          updatedAt: "2026-12-08T00:00:00.000Z",
+        },
+        revision: 1,
+        syncSeq: 2,
+        deletedAt: null,
+      },
+    ];
+
+    // Search finds Google Login accounts by "gmail" or linked Gmail email
+    expect(itemMatchesSearch(entries[1]!.item, "gmail", entries)).toBe(true);
+    expect(itemMatchesSearch(entries[1]!.item, "gamer@gmail.com", entries)).toBe(true);
+
+    render(
+      <I18nProvider locale="en">
+        <ToastProvider>
+          <VaultShell
+            vaultId="11111111-1111-4111-8111-111111111111"
+            email="test@vaultkey.app"
+            currentKeys={DUMMY_KEYS}
+            items={entries}
+            folders={[]}
+            tags={[]}
+            settings={DEFAULT_SETTINGS}
+            isOnline={true}
+            isSyncing={false}
+            pendingMutationsCount={0}
+            clipboardStatus={{ active: false, remainingSeconds: 0, digest: null }}
+            onSyncNow={vi.fn()}
+            onLock={vi.fn()}
+            onCopySecret={onCopySecret}
+            onSaveItem={vi.fn()}
+            onMoveToTrash={vi.fn()}
+            onRestoreItem={vi.fn()}
+            onPermanentDeleteItem={vi.fn()}
+            onKeepConflictBoth={vi.fn()}
+            onDiscardConflictCopy={vi.fn()}
+            onCreateFolder={vi.fn()}
+            onRenameFolder={vi.fn()}
+            onDeleteFolder={vi.fn()}
+            onCreateTag={vi.fn()}
+            onUpdateSettings={vi.fn()}
+            onChangeMasterPassword={vi.fn()}
+            onDeleteAccount={vi.fn()}
+          />
+        </ToastProvider>
+      </I18nProvider>,
+    );
+
+    // Account list shows Google badge and resolves linked Gmail subtitle
+    expect(screen.getByText("via gamer@gmail.com")).toBeTruthy();
+
+    // Open Chess Alt -> shows Google Login reference card with Copy Password & Open account
+    fireEvent.click(screen.getByTestId(`vault-item-${chessId}`));
+    await waitFor(() => {
+      expect(screen.getByTestId("sso-reference-card")).toBeTruthy();
+      expect(screen.getByText("Signed in with Google / Gmail Login")).toBeTruthy();
+    });
+
+    // 1-click copy linked Gmail password without duplicating it on the site entry
+    fireEvent.click(screen.getByText("Copy password"));
+    expect(onCopySecret).toHaveBeenCalledWith("Google Password", "GmailMasterPassword!2026");
+
+    // Click "Open account" -> jumps directly to Main Gmail and shows reverse backlinks
+    fireEvent.click(screen.getByTestId("open-linked-account"));
+    await waitFor(() => {
+      expect(screen.getByTestId("used-by-accounts-card")).toBeTruthy();
+      expect(screen.getByText("Used to sign in to (1)")).toBeTruthy();
+    });
+  });
 });

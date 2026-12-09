@@ -17,9 +17,11 @@ import { cn } from "../components/cn.js";
 import { useTranslation } from "../i18n/I18nProvider.js";
 import type { FaviconAdapter } from "../platform/types.js";
 import { ItemIcon } from "./ItemIcon.js";
+import { LoginMethodBadge } from "./LoginMethodBadge.js";
 import {
   extractPrimaryDomain,
   formatDisplayDomain,
+  isSsoLoginMethod,
   type DecryptedFolderEntry,
   type DecryptedItemEntry,
   type VaultSortDirection,
@@ -28,6 +30,7 @@ import {
 
 export interface ItemListProps {
   items: DecryptedItemEntry[];
+  allItems?: DecryptedItemEntry[];
   folders?: DecryptedFolderEntry[];
   selectedItemId: string | null;
   onSelectItem: (id: string) => void;
@@ -43,11 +46,21 @@ export interface ItemListProps {
   activeSectionTitle?: string;
 }
 
-function getAccountSubtitle(entry: DecryptedItemEntry): string {
+function getAccountSubtitle(
+  entry: DecryptedItemEntry,
+  itemById: Map<string, DecryptedItemEntry>,
+): string {
   const { item } = entry;
   switch (item.type) {
     case "login": {
       if (item.username.trim()) return item.username.trim();
+      if (item.linkedAccountId) {
+        const linked = itemById.get(item.linkedAccountId);
+        if (linked && !linked.deletedAt && linked.item.type === "login") {
+          const refLabel = linked.item.username.trim() || linked.item.name.trim();
+          if (refLabel) return `via ${refLabel}`;
+        }
+      }
       const emailField = item.customFields.find(
         (cf) => cf.type !== "hidden" && /email|mail/i.test(cf.label) && cf.value.trim().length > 0,
       );
@@ -74,6 +87,7 @@ function getAccountSubtitle(entry: DecryptedItemEntry): string {
 
 export function ItemList({
   items,
+  allItems,
   folders = [],
   selectedItemId,
   onSelectItem,
@@ -89,6 +103,14 @@ export function ItemList({
   activeSectionTitle,
 }: ItemListProps) {
   const { t } = useTranslation();
+
+  const itemById = useMemo(() => {
+    const map = new Map<string, DecryptedItemEntry>();
+    for (const entry of allItems ?? items) {
+      map.set(entry.item.id, entry);
+    }
+    return map;
+  }, [allItems, items]);
 
   const folderNameById = useMemo(() => {
     const map = new Map<string, string>();
@@ -160,10 +182,15 @@ export function ItemList({
             items.map((entry) => {
               const selected = entry.item.id === selectedItemId;
               const isConflict = Boolean(entry.item.conflictOf);
-              const subtitle = getAccountSubtitle(entry) || t(`vault.itemTypes.${entry.item.type}`);
+              const subtitle =
+                getAccountSubtitle(entry, itemById) || t(`vault.itemTypes.${entry.item.type}`);
               const displayDomain = formatDisplayDomain(extractPrimaryDomain(entry.item));
               const showDomainMeta = Boolean(displayDomain && displayDomain !== subtitle);
               const hasTotp = entry.item.type === "login" && Boolean(entry.item.totp);
+              const ssoMethod =
+                entry.item.type === "login" && isSsoLoginMethod(entry.item.loginMethod)
+                  ? entry.item.loginMethod
+                  : undefined;
               const folderName = entry.item.folderId
                 ? (folderNameById.get(entry.item.folderId) ?? null)
                 : null;
@@ -209,8 +236,9 @@ export function ItemList({
 
                     <p className="mt-0.5 truncate text-xs text-[var(--vk-fg-muted)]">{subtitle}</p>
 
-                    {showDomainMeta || hasTotp || folderName ? (
+                    {ssoMethod || showDomainMeta || hasTotp || folderName ? (
                       <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[var(--vk-fg-subtle)]">
+                        {ssoMethod ? <LoginMethodBadge method={ssoMethod} compact /> : null}
                         {showDomainMeta ? (
                           <span className="inline-flex min-w-0 max-w-[155px] items-center gap-1 truncate">
                             <Globe className="h-2.5 w-2.5 shrink-0 opacity-75" />

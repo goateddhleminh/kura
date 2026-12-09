@@ -1,11 +1,15 @@
 import type { LoginItem, VaultItem } from "@vaultkey/core";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  ArrowUpRight,
+  Copy,
   Edit3,
   ExternalLink,
   Eye,
   EyeOff,
   Folder as FolderIcon,
+  KeyRound,
+  Link2,
   RotateCcw,
   Star,
   Tag as TagIcon,
@@ -25,8 +29,11 @@ import type { ClipboardStatus, FaviconAdapter } from "../platform/types.js";
 import { ConflictBanner } from "./ConflictBanner.js";
 import { ItemIcon } from "./ItemIcon.js";
 import { ItemImagesGallery } from "./ItemImagesSection.js";
+import { LoginMethodBadge, LoginMethodIcon } from "./LoginMethodBadge.js";
 import {
+  getLoginMethodMeta,
   isSafeExternalUrl,
+  isSsoLoginMethod,
   type DecryptedFolderEntry,
   type DecryptedItemEntry,
   type DecryptedTagEntry,
@@ -39,6 +46,7 @@ export interface ItemDetailProps {
   tags: DecryptedTagEntry[];
   clipboardStatus: ClipboardStatus;
   faviconAdapter?: FaviconAdapter;
+  onSelectItem?: (id: string) => void;
   onCopySecret: (label: string, value: string) => Promise<void> | void;
   onToggleFavorite: (entry: DecryptedItemEntry) => Promise<void> | void;
   onEdit: (entry: DecryptedItemEntry) => void;
@@ -176,6 +184,7 @@ export function ItemDetail({
   tags,
   clipboardStatus,
   faviconAdapter,
+  onSelectItem,
   onCopySecret,
   onToggleFavorite,
   onEdit,
@@ -245,6 +254,26 @@ export function ItemDetail({
     locale === "vi" ? "vi-VN" : "en-GB",
     { day: "numeric", month: "short", year: "numeric" },
   );
+
+  const loginSsoMethod =
+    item.type === "login" && isSsoLoginMethod(item.loginMethod) ? item.loginMethod : undefined;
+  const loginMethodMeta = getLoginMethodMeta(loginSsoMethod);
+
+  const linkedAccountEntry =
+    item.type === "login" && item.linkedAccountId
+      ? (allItems.find(
+          (e): e is DecryptedItemEntry & { item: LoginItem } =>
+            !e.deletedAt && e.item.type === "login" && e.item.id === item.linkedAccountId,
+        ) ?? null)
+      : null;
+
+  const referencingEntries =
+    item.type === "login"
+      ? allItems.filter(
+          (e): e is DecryptedItemEntry & { item: LoginItem } =>
+            !e.deletedAt && e.item.type === "login" && e.item.linkedAccountId === item.id,
+        )
+      : [];
 
   return (
     <motion.div
@@ -348,9 +377,12 @@ export function ItemDetail({
         <div className="vk-glass-card flex items-start gap-3.5 rounded-2xl p-5">
           <ItemIcon item={item} faviconAdapter={faviconAdapter} size="md" />
           <div className="min-w-0 flex-1">
-            <h2 className="break-words text-[22px] font-semibold tracking-[-0.02em] text-[var(--vk-fg)]">
-              {item.name}
-            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="break-words text-[22px] font-semibold tracking-[-0.02em] text-[var(--vk-fg)]">
+                {item.name}
+              </h2>
+              {loginSsoMethod ? <LoginMethodBadge method={loginSsoMethod} /> : null}
+            </div>
             <p className="mt-0.5 text-xs text-[var(--vk-fg-muted)]">
               {locale === "vi" ? "Cập nhật" : "Last modified"} {updatedDateStr}
             </p>
@@ -372,6 +404,109 @@ export function ItemDetail({
             ) : null}
           </div>
         </div>
+
+        {/* SSO Sign-in Method & Linked Provider Account Reference Card */}
+        {loginSsoMethod ? (
+          <div data-testid="sso-reference-card" className="vk-glass-card space-y-3 rounded-2xl p-4">
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/12">
+                <LoginMethodIcon method={loginSsoMethod} className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[13.5px] font-semibold text-white">
+                  {locale === "vi"
+                    ? `Đăng nhập qua ${loginMethodMeta.labelVi}`
+                    : `Signed in with ${loginMethodMeta.labelEn}`}
+                </p>
+                <p className="mt-0.5 text-xs text-white/70">
+                  {locale === "vi"
+                    ? `Tài khoản này dùng ${loginMethodMeta.shortLabel} để đăng nhập thay vì mật khẩu riêng của trang web.`
+                    : `Uses your ${loginMethodMeta.shortLabel} account instead of a separate website password.`}
+                </p>
+              </div>
+            </div>
+
+            {linkedAccountEntry ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/15 bg-white/[0.07] p-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <ItemIcon item={linkedAccountEntry.item} faviconAdapter={faviconAdapter} />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <Link2 className="h-3 w-3 shrink-0 text-sky-300" />
+                      <span className="truncate text-[13px] font-semibold text-white">
+                        {linkedAccountEntry.item.name}
+                      </span>
+                    </div>
+                    {linkedAccountEntry.item.username ? (
+                      <p className="truncate text-xs text-white/70">
+                        {linkedAccountEntry.item.username}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {linkedAccountEntry.item.username ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void onCopySecret(
+                          `${loginMethodMeta.shortLabel} Email`,
+                          linkedAccountEntry.item.username,
+                        )
+                      }
+                      className="vk-glass-pill inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-medium text-white active:scale-[0.95] cursor-pointer"
+                    >
+                      <Copy className="h-3 w-3" />
+                      {locale === "vi" ? "Chép email" : "Copy email"}
+                    </button>
+                  ) : null}
+                  {linkedAccountEntry.item.password ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void onCopySecret(
+                          `${loginMethodMeta.shortLabel} Password`,
+                          linkedAccountEntry.item.password,
+                        )
+                      }
+                      className="vk-glass-pill inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-medium text-white active:scale-[0.95] cursor-pointer"
+                    >
+                      <KeyRound className="h-3 w-3" />
+                      {locale === "vi" ? "Chép mật khẩu" : "Copy password"}
+                    </button>
+                  ) : null}
+                  {onSelectItem ? (
+                    <button
+                      type="button"
+                      data-testid="open-linked-account"
+                      onClick={() => onSelectItem(linkedAccountEntry.item.id)}
+                      className="vk-glass-pill inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold text-sky-200 active:scale-[0.95] cursor-pointer"
+                    >
+                      <span>{locale === "vi" ? "Mở tài khoản" : "Open account"}</span>
+                      <ArrowUpRight className="h-3 w-3" />
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            ) : !entry.deletedAt ? (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-white/18 bg-white/[0.04] px-3 py-2 text-xs text-white/65">
+                <span>
+                  {locale === "vi"
+                    ? `Chưa liên kết tới tài khoản ${loginMethodMeta.shortLabel} nào trong kho.`
+                    : `No ${loginMethodMeta.shortLabel} vault account linked yet.`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onEdit(entry)}
+                  className="shrink-0 font-semibold text-sky-300 hover:underline cursor-pointer"
+                >
+                  {locale === "vi" ? "Liên kết ngay →" : "Link account →"}
+                </button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
 
         {/* Encrypted Account Screenshots & Inventory Preview */}
         {item.images && item.images.length > 0 ? (
@@ -604,6 +739,43 @@ export function ItemDetail({
             <h3 className="px-1 text-xs font-semibold text-white/90">{t("vault.notes")}</h3>
             <div className="vk-glass-card whitespace-pre-wrap break-words rounded-2xl p-4 text-[13.5px] leading-relaxed text-[var(--vk-fg)]">
               {item.note}
+            </div>
+          </div>
+        ) : null}
+
+        {/* Reverse Backlinks: accounts that sign in using THIS provider account */}
+        {referencingEntries.length > 0 ? (
+          <div className="space-y-2" data-testid="used-by-accounts-card">
+            <h3 className="px-1 text-xs font-semibold text-white/90">
+              {locale === "vi"
+                ? `Đang dùng để đăng nhập vào (${referencingEntries.length})`
+                : `Used to sign in to (${referencingEntries.length})`}
+            </h3>
+            <div className="vk-glass-card divide-y divide-white/12 overflow-hidden rounded-2xl">
+              {referencingEntries.map((refEntry) => (
+                <button
+                  key={refEntry.item.id}
+                  type="button"
+                  onClick={() => onSelectItem?.(refEntry.item.id)}
+                  className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-white/10 active:scale-[0.99] cursor-pointer"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <ItemIcon item={refEntry.item} faviconAdapter={faviconAdapter} />
+                    <div className="min-w-0">
+                      <p className="truncate text-[13px] font-semibold text-white">
+                        {refEntry.item.name}
+                      </p>
+                      <p className="truncate text-xs text-white/65">
+                        {refEntry.item.urls[0] || refEntry.item.username}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <LoginMethodBadge method={refEntry.item.loginMethod} compact />
+                    <ArrowUpRight className="h-3.5 w-3.5 text-white/55" />
+                  </div>
+                </button>
+              ))}
             </div>
           </div>
         ) : null}

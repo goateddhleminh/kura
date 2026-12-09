@@ -283,7 +283,7 @@ export function VaultShell(props: VaultShellProps) {
         if (filter.kind === "folder" && entry.item.folderId !== filter.folderId) return false;
         if (filter.kind === "tag" && !entry.item.tagIds.includes(filter.tagId)) return false;
       }
-      return itemMatchesSearch(entry.item, searchQuery);
+      return itemMatchesSearch(entry.item, searchQuery, items);
     });
 
     base.sort((a, b) => {
@@ -674,6 +674,7 @@ export function VaultShell(props: VaultShellProps) {
                 >
                   <ItemList
                     items={filteredItems}
+                    allItems={items}
                     folders={folders}
                     selectedItemId={selectedItemId}
                     onSelectItem={(id) => {
@@ -737,6 +738,7 @@ export function VaultShell(props: VaultShellProps) {
                       vaultId={vaultId}
                       initialItem={editorState.mode === "edit" ? editorState.item : undefined}
                       initialType={filter.kind === "type" ? filter.itemType : "login"}
+                      allItems={items}
                       folders={folders}
                       tags={tags}
                       defaultGeneratorOptions={settings.defaultGeneratorOptions}
@@ -756,6 +758,10 @@ export function VaultShell(props: VaultShellProps) {
                       tags={tags}
                       clipboardStatus={clipboardStatus}
                       faviconAdapter={faviconAdapter}
+                      onSelectItem={(id) => {
+                        setSelectedItemId(id);
+                        setEditorState({ mode: "closed" });
+                      }}
                       onCopySecret={handleCopyWithToast}
                       onToggleFavorite={async (entry) => {
                         const updated: VaultItem = {

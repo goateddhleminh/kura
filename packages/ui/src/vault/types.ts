@@ -2,6 +2,7 @@ import {
   estimatePasswordStrength,
   type Folder,
   type ItemType,
+  type LoginMethod,
   type Tag,
   type VaultItem,
 } from "@vaultkey/core";
@@ -177,7 +178,95 @@ export function computeLocalSecuritySummary(entries: DecryptedItemEntry[]): Loca
   return { issueCount, byItemId };
 }
 
-export function itemMatchesSearch(item: VaultItem, query: string): boolean {
+export interface LoginMethodMeta {
+  id: LoginMethod;
+  labelEn: string;
+  labelVi: string;
+  shortLabel: string;
+  providerHint: string;
+  matchKeywords: string[];
+}
+
+export const LOGIN_METHODS: readonly LoginMethodMeta[] = [
+  {
+    id: "password",
+    labelEn: "Username & Password",
+    labelVi: "Tên đăng nhập & Mật khẩu",
+    shortLabel: "Password",
+    providerHint: "",
+    matchKeywords: [],
+  },
+  {
+    id: "google",
+    labelEn: "Google / Gmail Login",
+    labelVi: "Đăng nhập bằng Google / Gmail",
+    shortLabel: "Google",
+    providerHint: "gmail",
+    matchKeywords: ["google", "gmail", "google.com", "mail.google.com"],
+  },
+  {
+    id: "apple",
+    labelEn: "Sign in with Apple",
+    labelVi: "Đăng nhập bằng Apple",
+    shortLabel: "Apple",
+    providerHint: "icloud",
+    matchKeywords: ["apple", "icloud", "apple.com"],
+  },
+  {
+    id: "microsoft",
+    labelEn: "Microsoft Login",
+    labelVi: "Đăng nhập bằng Microsoft",
+    shortLabel: "Microsoft",
+    providerHint: "outlook",
+    matchKeywords: ["microsoft", "outlook", "hotmail", "live.com", "xbox"],
+  },
+  {
+    id: "discord",
+    labelEn: "Discord Login",
+    labelVi: "Đăng nhập bằng Discord",
+    shortLabel: "Discord",
+    providerHint: "discord",
+    matchKeywords: ["discord", "discord.com"],
+  },
+  {
+    id: "steam",
+    labelEn: "Steam Login",
+    labelVi: "Đăng nhập bằng Steam",
+    shortLabel: "Steam",
+    providerHint: "steam",
+    matchKeywords: ["steam", "steampowered", "steamcommunity"],
+  },
+  {
+    id: "github",
+    labelEn: "GitHub Login",
+    labelVi: "Đăng nhập bằng GitHub",
+    shortLabel: "GitHub",
+    providerHint: "github",
+    matchKeywords: ["github", "github.com"],
+  },
+  {
+    id: "facebook",
+    labelEn: "Facebook Login",
+    labelVi: "Đăng nhập bằng Facebook",
+    shortLabel: "Facebook",
+    providerHint: "facebook",
+    matchKeywords: ["facebook", "meta", "fb.com"],
+  },
+] as const;
+
+export function getLoginMethodMeta(method: LoginMethod | undefined): LoginMethodMeta {
+  return LOGIN_METHODS.find((m) => m.id === (method ?? "password")) ?? LOGIN_METHODS[0]!;
+}
+
+export function isSsoLoginMethod(method: LoginMethod | undefined): boolean {
+  return Boolean(method && method !== "password");
+}
+
+export function itemMatchesSearch(
+  item: VaultItem,
+  query: string,
+  allItems?: DecryptedItemEntry[],
+): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
 
@@ -190,9 +279,26 @@ export function itemMatchesSearch(item: VaultItem, query: string): boolean {
   }
 
   switch (item.type) {
-    case "login":
+    case "login": {
       haystacks.push(item.username, ...item.urls);
+      if (item.loginMethod && item.loginMethod !== "password") {
+        const meta = getLoginMethodMeta(item.loginMethod);
+        haystacks.push(
+          item.loginMethod,
+          meta.shortLabel,
+          meta.labelEn,
+          meta.labelVi,
+          ...meta.matchKeywords,
+        );
+      }
+      if (item.linkedAccountId && allItems) {
+        const linked = allItems.find((e) => !e.deletedAt && e.item.id === item.linkedAccountId);
+        if (linked && linked.item.type === "login") {
+          haystacks.push(linked.item.name, linked.item.username);
+        }
+      }
       break;
+    }
     case "card":
       haystacks.push(item.cardholderName);
       break;

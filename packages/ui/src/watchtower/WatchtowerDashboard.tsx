@@ -90,7 +90,19 @@ export function WatchtowerDashboard({
   const prefixCacheRef = useRef<Map<string, Map<string, number>>>(new Map());
 
   const activePasswordEntries = useMemo(
-    () => items.filter((e) => !e.deletedAt && (e.item.type === "login" || e.item.type === "wifi")),
+    () =>
+      items.filter((e) => {
+        if (e.deletedAt) return false;
+        if (e.item.type === "wifi") return true;
+        if (e.item.type === "login") {
+          // SSO logins (e.g. Sign in with Google/Gmail) delegate authentication to the provider
+          if (e.item.loginMethod && e.item.loginMethod !== "password" && !e.item.password) {
+            return false;
+          }
+          return true;
+        }
+        return false;
+      }),
     [items],
   );
 

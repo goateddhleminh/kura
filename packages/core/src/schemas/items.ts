@@ -52,8 +52,23 @@ export const BaseItemFieldsSchema = z.object({
 });
 export type BaseItemFields = z.infer<typeof BaseItemFieldsSchema>;
 
+export const LoginMethodSchema = z.enum([
+  "password",
+  "google",
+  "apple",
+  "microsoft",
+  "github",
+  "discord",
+  "steam",
+  "facebook",
+]);
+export type LoginMethod = z.infer<typeof LoginMethodSchema>;
+
 export const LoginItemSchema = BaseItemFieldsSchema.extend({
   type: z.literal("login"),
+  loginMethod: LoginMethodSchema.optional(),
+  /** Optional UUID reference to a linked SSO provider account (e.g. a Gmail/Google login in this vault). */
+  linkedAccountId: z.string().uuid().nullable().optional(),
   username: z.string().default(""),
   password: z.string().default(""),
   urls: z.array(z.string()).default([]),

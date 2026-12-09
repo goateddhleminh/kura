@@ -1,5 +1,6 @@
 export * from "./types.js";
 export * from "./ItemIcon.js";
+export * from "./LoginMethodBadge.js";
 export * from "./Sidebar.js";
 export * from "./ItemList.js";
 export * from "./ConflictBanner.js";

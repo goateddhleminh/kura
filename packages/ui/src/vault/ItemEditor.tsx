@@ -3,11 +3,13 @@ import {
   type CustomField,
   type CustomFieldType,
   type ItemType,
+  type LoginItem,
+  type LoginMethod,
   type PasswordGeneratorOptions,
   type VaultItem,
   type WifiSecurityType,
 } from "@vaultkey/core";
-import { Plus, Sparkles, Star, Trash2 } from "lucide-react";
+import { Link2, Plus, Sparkles, Star, Trash2 } from "lucide-react";
 import React, { useState } from "react";
 import {
   Button,
@@ -22,7 +24,15 @@ import {
 import { PasswordGeneratorPanel } from "../generator/PasswordGeneratorPanel.js";
 import { useTranslation } from "../i18n/I18nProvider.js";
 import { ItemImagesEditor } from "./ItemImagesSection.js";
-import type { DecryptedFolderEntry, DecryptedTagEntry } from "./types.js";
+import { LoginMethodIcon } from "./LoginMethodBadge.js";
+import {
+  LOGIN_METHODS,
+  getLoginMethodMeta,
+  isSsoLoginMethod,
+  type DecryptedFolderEntry,
+  type DecryptedItemEntry,
+  type DecryptedTagEntry,
+} from "./types.js";
 
 const ITEM_TYPES: ItemType[] = ["login", "card", "note", "identity", "wifi", "license"];
 
@@ -30,6 +40,7 @@ export interface ItemEditorProps {
   vaultId: string;
   initialItem?: VaultItem;
   initialType?: ItemType;
+  allItems?: DecryptedItemEntry[];
   folders: DecryptedFolderEntry[];
   tags: DecryptedTagEntry[];
   defaultGeneratorOptions?: PasswordGeneratorOptions;
@@ -109,14 +120,21 @@ export function ItemEditor({
   vaultId,
   initialItem,
   initialType = "login",
+  allItems = [],
   folders,
   tags,
   defaultGeneratorOptions,
   onSave,
   onCancel,
 }: ItemEditorProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const isNew = !initialItem;
+  const [showOptionalSsoPassword, setShowOptionalSsoPassword] = useState(
+    () =>
+      initialItem?.type === "login" &&
+      isSsoLoginMethod(initialItem.loginMethod) &&
+      initialItem.password.length > 0,
+  );
 
   const [draft, setDraft] = useState<VaultItem>(
     () => initialItem ?? createEmptyItem(vaultId, initialType),
@@ -197,8 +215,11 @@ export function ItemEditor({
       const passwordChanged =
         !initialItem ||
         (initialItem.type === "login" && initialItem.password !== prepared.password);
+      const cleanedMethod: LoginMethod = prepared.loginMethod ?? "password";
       prepared = {
         ...prepared,
+        loginMethod: cleanedMethod === "password" ? undefined : cleanedMethod,
+        linkedAccountId: cleanedMethod === "password" ? null : (prepared.linkedAccountId ?? null),
         urls: cleanedUrls,
         ...(prepared.totp?.trim() ? { totp: prepared.totp.trim() } : { totp: undefined }),
         ...(passwordChanged && prepared.password ? { passwordUpdatedAt: nowIso } : {}),
@@ -322,93 +343,270 @@ export function ItemEditor({
         </Card>
 
         <Card className="p-4 space-y-4">
-          {draft.type === "login" ? (
-            <>
-              <div>
-                <Label htmlFor="login-username">{t("vault.fields.username")}</Label>
-                <Input
-                  id="login-username"
-                  value={draft.username}
-                  onChange={(e) => setDraft({ ...draft, username: e.target.value })}
-                />
-              </div>
+          {draft.type === "login"
+            ? (() => {
+                const currentMethod: LoginMethod = draft.loginMethod ?? "password";
+                const isSso = isSsoLoginMethod(currentMethod);
+                const methodMeta = getLoginMethodMeta(currentMethod);
 
-              <div>
-                <div className="mb-1.5 flex items-center justify-between">
-                  <Label htmlFor="login-password" className="mb-0">
-                    {t("vault.fields.password")}
-                  </Label>
-                  <button
-                    type="button"
-                    onClick={() => setGeneratorOpen(true)}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[var(--vk-accent)] hover:underline cursor-pointer"
-                  >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    {t("generator.title")}
-                  </button>
-                </div>
-                <Input
-                  id="login-password"
-                  type="password"
-                  value={draft.password}
-                  onChange={(e) => setDraft({ ...draft, password: e.target.value })}
-                />
-              </div>
+                // Collect other active login accounts in the vault for reference linking
+                const linkableLogins = allItems
+                  .filter(
+                    (e): e is DecryptedItemEntry & { item: LoginItem } =>
+                      !e.deletedAt && e.item.type === "login" && e.item.id !== draft.id,
+                  )
+                  .map((e) => e.item);
 
-              <div>
-                <Label htmlFor="login-totp">{t("vault.fields.totp")}</Label>
-                <Input
-                  id="login-totp"
-                  value={draft.totp ?? ""}
-                  onChange={(e) => setDraft({ ...draft, totp: e.target.value })}
-                  placeholder="otpauth://totp/... or Base32 secret"
-                />
-              </div>
+                const matchesProvider = (candidate: LoginItem): boolean => {
+                  if (!isSso || methodMeta.matchKeywords.length === 0) return false;
+                  const hay =
+                    `${candidate.name} ${candidate.username} ${candidate.urls.join(" ")}`.toLowerCase();
+                  return methodMeta.matchKeywords.some((kw) => hay.includes(kw));
+                };
 
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label className="mb-0">{t("vault.fields.urls")}</Label>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setDraft({ ...draft, urls: [...draft.urls, ""] })}
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    {t("vault.fields.addUrl")}
-                  </Button>
-                </div>
-                {draft.urls.map((url, idx) => (
-                  <div key={idx} className="flex gap-2">
-                    <Input
-                      value={url}
-                      placeholder="https://example.com"
-                      onChange={(e) => {
-                        const nextUrls = [...draft.urls];
-                        nextUrls[idx] = e.target.value;
-                        setDraft({ ...draft, urls: nextUrls });
-                      }}
-                    />
-                    {draft.urls.length > 1 ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={() =>
+                const suggestedLogins = linkableLogins.filter(matchesProvider);
+                const otherLogins = linkableLogins.filter((c) => !matchesProvider(c));
+
+                return (
+                  <>
+                    {/* Sign-in Method Selector (Standard Password vs Google/Gmail Login vs SSO) */}
+                    <div>
+                      <Label htmlFor="login-method">
+                        {locale === "vi" ? "Phương thức đăng nhập" : "Sign-in method"}
+                      </Label>
+                      <Select
+                        id="login-method"
+                        data-testid="login-method-select"
+                        value={currentMethod}
+                        onChange={(e) => {
+                          const nextMethod = e.target.value as LoginMethod;
                           setDraft({
                             ...draft,
-                            urls: draft.urls.filter((_, i) => i !== idx),
-                          })
-                        }
+                            loginMethod: nextMethod === "password" ? undefined : nextMethod,
+                            linkedAccountId:
+                              nextMethod === "password" ? null : (draft.linkedAccountId ?? null),
+                          });
+                          if (nextMethod === "password") {
+                            setShowOptionalSsoPassword(false);
+                          }
+                        }}
                       >
-                        <Trash2 className="h-4 w-4 text-[var(--vk-danger)]" />
-                      </Button>
+                        {LOGIN_METHODS.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {locale === "vi" ? m.labelVi : m.labelEn}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+
+                    {/* Linked Provider Account Reference (for Google / Gmail / SSO logins) */}
+                    {isSso ? (
+                      <div className="space-y-3 rounded-xl border border-white/15 bg-white/[0.06] p-3.5">
+                        <div className="flex items-start gap-2.5">
+                          <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/12">
+                            <LoginMethodIcon method={currentMethod} className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-semibold text-white">
+                              {locale === "vi"
+                                ? `Liên kết tới tài khoản ${methodMeta.shortLabel} trong kho`
+                                : `Link to your ${methodMeta.shortLabel} account in VaultKey`}
+                            </p>
+                            <p className="mt-0.5 text-[11.5px] text-white/65">
+                              {locale === "vi"
+                                ? "Tham chiếu trực tiếp tới Gmail/tài khoản gốc để không bao giờ nhầm mật khẩu trang web với mật khẩu Gmail."
+                                : "Reference your existing Gmail/provider account so you never duplicate its password or confuse it with a site password."}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div>
+                          <Label htmlFor="login-linked-account">
+                            <span className="inline-flex items-center gap-1.5">
+                              <Link2 className="h-3.5 w-3.5 opacity-75" />
+                              {locale === "vi"
+                                ? `Tài khoản ${methodMeta.shortLabel} được liên kết`
+                                : `Linked ${methodMeta.shortLabel} account`}
+                            </span>
+                          </Label>
+                          <Select
+                            id="login-linked-account"
+                            data-testid="login-linked-account-select"
+                            value={draft.linkedAccountId ?? ""}
+                            onChange={(e) => {
+                              const nextId = e.target.value || null;
+                              const chosen = nextId
+                                ? linkableLogins.find((c) => c.id === nextId)
+                                : undefined;
+                              setDraft({
+                                ...draft,
+                                linkedAccountId: nextId,
+                                username:
+                                  !draft.username.trim() && chosen?.username
+                                    ? chosen.username
+                                    : draft.username,
+                              });
+                            }}
+                          >
+                            <option value="">
+                              {locale === "vi"
+                                ? "— Chọn tài khoản trong kho (tùy chọn) —"
+                                : "— Select a vault account (optional) —"}
+                            </option>
+                            {suggestedLogins.length > 0 ? (
+                              <optgroup
+                                label={
+                                  locale === "vi"
+                                    ? `Tài khoản ${methodMeta.shortLabel} gợi ý`
+                                    : `Suggested ${methodMeta.shortLabel} accounts`
+                                }
+                              >
+                                {suggestedLogins.map((acc) => (
+                                  <option key={acc.id} value={acc.id}>
+                                    {acc.name}
+                                    {acc.username ? ` (${acc.username})` : ""}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            ) : null}
+                            {otherLogins.length > 0 ? (
+                              <optgroup
+                                label={
+                                  locale === "vi"
+                                    ? "Tài khoản đăng nhập khác"
+                                    : "Other vault logins"
+                                }
+                              >
+                                {otherLogins.map((acc) => (
+                                  <option key={acc.id} value={acc.id}>
+                                    {acc.name}
+                                    {acc.username ? ` (${acc.username})` : ""}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            ) : null}
+                          </Select>
+                        </div>
+                      </div>
                     ) : null}
-                  </div>
-                ))}
-              </div>
-            </>
-          ) : null}
+
+                    <div>
+                      <Label htmlFor="login-username">
+                        {isSso
+                          ? locale === "vi"
+                            ? `Email ${methodMeta.shortLabel} hoặc tên hiển thị`
+                            : `${methodMeta.shortLabel} email or handle`
+                          : t("vault.fields.username")}
+                      </Label>
+                      <Input
+                        id="login-username"
+                        value={draft.username}
+                        placeholder={
+                          isSso && currentMethod === "google" ? "yourname@gmail.com" : undefined
+                        }
+                        onChange={(e) => setDraft({ ...draft, username: e.target.value })}
+                      />
+                    </div>
+
+                    {!isSso || showOptionalSsoPassword ? (
+                      <div>
+                        <div className="mb-1.5 flex items-center justify-between">
+                          <Label htmlFor="login-password" className="mb-0">
+                            {isSso
+                              ? locale === "vi"
+                                ? "Mật khẩu riêng của trang web (tùy chọn)"
+                                : "Separate site password (optional)"
+                              : t("vault.fields.password")}
+                          </Label>
+                          <button
+                            type="button"
+                            onClick={() => setGeneratorOpen(true)}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-[var(--vk-accent)] hover:underline cursor-pointer"
+                          >
+                            <Sparkles className="h-3.5 w-3.5" />
+                            {t("generator.title")}
+                          </button>
+                        </div>
+                        <Input
+                          id="login-password"
+                          type="password"
+                          value={draft.password}
+                          onChange={(e) => setDraft({ ...draft, password: e.target.value })}
+                        />
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-white/65">
+                        <span>
+                          {locale === "vi"
+                            ? `Đăng nhập bằng ${methodMeta.shortLabel} — không cần mật khẩu riêng cho trang này.`
+                            : `Signs in via ${methodMeta.shortLabel} — no separate website password needed.`}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setShowOptionalSsoPassword(true)}
+                          className="shrink-0 font-medium text-sky-300 hover:underline cursor-pointer"
+                        >
+                          {locale === "vi" ? "+ Thêm mật khẩu phụ" : "+ Optional site password"}
+                        </button>
+                      </div>
+                    )}
+
+                    <div>
+                      <Label htmlFor="login-totp">{t("vault.fields.totp")}</Label>
+                      <Input
+                        id="login-totp"
+                        value={draft.totp ?? ""}
+                        onChange={(e) => setDraft({ ...draft, totp: e.target.value })}
+                        placeholder="otpauth://totp/... or Base32 secret"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <Label className="mb-0">{t("vault.fields.urls")}</Label>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setDraft({ ...draft, urls: [...draft.urls, ""] })}
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          {t("vault.fields.addUrl")}
+                        </Button>
+                      </div>
+                      {draft.urls.map((url, idx) => (
+                        <div key={idx} className="flex gap-2">
+                          <Input
+                            value={url}
+                            placeholder="https://example.com"
+                            onChange={(e) => {
+                              const nextUrls = [...draft.urls];
+                              nextUrls[idx] = e.target.value;
+                              setDraft({ ...draft, urls: nextUrls });
+                            }}
+                          />
+                          {draft.urls.length > 1 ? (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() =>
+                                setDraft({
+                                  ...draft,
+                                  urls: draft.urls.filter((_, i) => i !== idx),
+                                })
+                              }
+                            >
+                              <Trash2 className="h-4 w-4 text-[var(--vk-danger)]" />
+                            </Button>
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                );
+              })()
+            : null}
 
           {draft.type === "card" ? (
             <>
