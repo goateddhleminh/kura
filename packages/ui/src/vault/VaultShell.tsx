@@ -507,12 +507,13 @@ export function VaultShell(props: VaultShellProps) {
               {/* Pane 2: Item List */}
               <div
                 className={cn(
-                  "w-full shrink-0 md:w-[332px]",
+                  "w-full shrink-0 md:w-[368px] lg:w-[396px]",
                   (selectedEntry || editorState.mode !== "closed") && "hidden md:block",
                 )}
               >
                 <ItemList
                   items={filteredItems}
+                  folders={folders}
                   selectedItemId={selectedItemId}
                   onSelectItem={(id) => {
                     setSelectedItemId(id);

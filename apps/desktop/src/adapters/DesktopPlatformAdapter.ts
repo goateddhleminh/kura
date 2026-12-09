@@ -293,7 +293,10 @@ export class DesktopFaviconAdapter implements FaviconAdapter {
   }
 
   public async fetchFaviconUrl(domain: string): Promise<string | null> {
-    const normalized = domain.trim().toLowerCase();
+    const normalized = domain
+      .trim()
+      .toLowerCase()
+      .replace(/^www\./, "");
     if (!normalized) return null;
 
     if (this.cache.has(normalized)) {
@@ -305,15 +308,28 @@ export class DesktopFaviconAdapter implements FaviconAdapter {
       return existingPromise;
     }
 
+    const directPublicUrl = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(normalized)}&sz=64`;
+
+    // In standalone / local-only mode there is no remote sync backend, so resolve
+    // website logos directly via HTTPS instead of hitting an unreachable localhost API.
+    if (!this.apiClient.getAccessToken()) {
+      this.cache.set(normalized, directPublicUrl);
+      return directPublicUrl;
+    }
+
     const promise = (async () => {
-      const blob = await this.apiClient.fetchFaviconBlob(normalized);
-      if (!blob || blob.size === 0) {
-        this.cache.set(normalized, null);
-        return null;
+      try {
+        const blob = await this.apiClient.fetchFaviconBlob(normalized);
+        if (blob && blob.size > 0) {
+          const objectUrl = URL.createObjectURL(blob);
+          this.cache.set(normalized, objectUrl);
+          return objectUrl;
+        }
+      } catch {
+        // Fall through to direct HTTPS favicon lookup
       }
-      const objectUrl = URL.createObjectURL(blob);
-      this.cache.set(normalized, objectUrl);
-      return objectUrl;
+      this.cache.set(normalized, directPublicUrl);
+      return directPublicUrl;
     })().finally(() => {
       this.inflight.delete(normalized);
     });
@@ -324,7 +340,7 @@ export class DesktopFaviconAdapter implements FaviconAdapter {
 
   public revokeAll(): void {
     for (const url of this.cache.values()) {
-      if (url) {
+      if (url && url.startsWith("blob:")) {
         URL.revokeObjectURL(url);
       }
     }

@@ -1,15 +1,32 @@
 import { LayoutGroup, motion } from "framer-motion";
-import { AlertTriangle, ArrowUpDown, Search, Star, X } from "lucide-react";
-import React from "react";
+import {
+  AlertTriangle,
+  ArrowUpDown,
+  Folder as FolderIcon,
+  Globe,
+  Search,
+  ShieldCheck,
+  Star,
+  X,
+} from "lucide-react";
+import React, { useMemo } from "react";
 import { Badge, Button, Input, Select, SPRING_CRISP } from "../components/index.js";
 import { cn } from "../components/cn.js";
 import { useTranslation } from "../i18n/I18nProvider.js";
 import type { FaviconAdapter } from "../platform/types.js";
 import { ItemIcon } from "./ItemIcon.js";
-import type { DecryptedItemEntry, VaultSortDirection, VaultSortField } from "./types.js";
+import {
+  extractPrimaryDomain,
+  formatDisplayDomain,
+  type DecryptedFolderEntry,
+  type DecryptedItemEntry,
+  type VaultSortDirection,
+  type VaultSortField,
+} from "./types.js";
 
 export interface ItemListProps {
   items: DecryptedItemEntry[];
+  folders?: DecryptedFolderEntry[];
   selectedItemId: string | null;
   onSelectItem: (id: string) => void;
   onNewItem?: () => void;
@@ -23,26 +40,71 @@ export interface ItemListProps {
   faviconAdapter?: FaviconAdapter;
 }
 
-function getSecondarySubtitle(entry: DecryptedItemEntry): string {
+function getAccountSubtitle(entry: DecryptedItemEntry): string {
   const { item } = entry;
   switch (item.type) {
-    case "login":
-      return item.username || item.urls[0] || "";
-    case "card":
-      return item.cardNumber ? `•••• ${item.cardNumber.slice(-4)}` : item.cardholderName;
+    case "login": {
+      if (item.username.trim()) return item.username.trim();
+      const emailField = item.customFields.find(
+        (cf) => cf.type !== "hidden" && /email|mail/i.test(cf.label) && cf.value.trim().length > 0,
+      );
+      if (emailField) return emailField.value.trim();
+      const domain = formatDisplayDomain(extractPrimaryDomain(item));
+      return domain || item.urls[0]?.trim() || "";
+    }
+    case "card": {
+      const last4 = item.cardNumber ? `•••• ${item.cardNumber.slice(-4)}` : "";
+      return [item.cardholderName.trim(), last4].filter(Boolean).join(" · ");
+    }
     case "note":
-      return item.content.slice(0, 60);
+      return item.content.replace(/\s+/g, " ").trim().slice(0, 64);
     case "identity":
-      return item.email || item.fullName;
+      return [item.email.trim(), item.fullName.trim()].filter(Boolean).join(" · ");
     case "wifi":
-      return item.ssid || item.securityType;
+      return [item.ssid.trim(), item.securityType].filter(Boolean).join(" · ");
     case "license":
-      return item.softwareName || item.licensedTo;
+      return [item.softwareName.trim(), item.email.trim() || item.licensedTo.trim()]
+        .filter(Boolean)
+        .join(" · ");
   }
+}
+
+function formatRelativeUpdated(isoDate: string, locale: string): string {
+  const ts = Date.parse(isoDate);
+  if (!Number.isFinite(ts)) return "";
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 60) {
+    return locale === "vi" ? "Vừa xong" : "Just now";
+  }
+
+  const units: Array<{ unit: Intl.RelativeTimeFormatUnit; seconds: number }> = [
+    { unit: "year", seconds: 31_536_000 },
+    { unit: "month", seconds: 2_592_000 },
+    { unit: "day", seconds: 86_400 },
+    { unit: "hour", seconds: 3_600 },
+    { unit: "minute", seconds: 60 },
+  ];
+
+  for (const { unit, seconds } of units) {
+    if (diffSec >= seconds) {
+      const value = Math.floor(diffSec / seconds);
+      try {
+        const rtf = new Intl.RelativeTimeFormat(locale === "vi" ? "vi" : "en", {
+          numeric: "always",
+          style: "narrow",
+        });
+        return rtf.format(-value, unit);
+      } catch {
+        return `${value}${unit[0]} ago`;
+      }
+    }
+  }
+  return "";
 }
 
 export function ItemList({
   items,
+  folders = [],
   selectedItemId,
   onSelectItem,
   searchQuery,
@@ -54,7 +116,17 @@ export function ItemList({
   onToggleSortDirection,
   faviconAdapter,
 }: ItemListProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
+
+  const folderNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const entry of folders) {
+      if (!entry.deletedAt) {
+        map.set(entry.folder.id, entry.folder.name);
+      }
+    }
+    return map;
+  }, [folders]);
 
   return (
     <div className="flex h-full flex-col border-r border-[var(--vk-border)] bg-[var(--vk-list-bg)]">
@@ -115,7 +187,7 @@ export function ItemList({
       </div>
 
       <LayoutGroup id="vk-item-list">
-        <div className="flex-1 space-y-0.5 overflow-y-auto p-2">
+        <div className="flex-1 space-y-1 overflow-y-auto p-2">
           {items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center p-6 text-center">
               <p className="text-sm font-medium text-[var(--vk-fg)]">{t("vault.noItemsTitle")}</p>
@@ -125,6 +197,15 @@ export function ItemList({
             items.map((entry) => {
               const selected = entry.item.id === selectedItemId;
               const isConflict = Boolean(entry.item.conflictOf);
+              const subtitle = getAccountSubtitle(entry) || t(`vault.itemTypes.${entry.item.type}`);
+              const displayDomain = formatDisplayDomain(extractPrimaryDomain(entry.item));
+              const showDomainMeta = Boolean(displayDomain && displayDomain !== subtitle);
+              const hasTotp = entry.item.type === "login" && Boolean(entry.item.totp);
+              const folderName = entry.item.folderId
+                ? (folderNameById.get(entry.item.folderId) ?? null)
+                : null;
+              const updatedLabel = formatRelativeUpdated(entry.item.updatedAt, locale);
+
               return (
                 <button
                   key={entry.item.id}
@@ -133,7 +214,7 @@ export function ItemList({
                   data-testid={`vault-item-${entry.item.id}`}
                   onClick={() => onSelectItem(entry.item.id)}
                   className={cn(
-                    "relative flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left transition-[background-color,transform] duration-150 active:scale-[0.985] cursor-pointer",
+                    "relative flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition-[background-color,transform] duration-150 active:scale-[0.985] cursor-pointer",
                     !selected && "hover:bg-[var(--vk-bg-elevated)]/80",
                   )}
                 >
@@ -142,33 +223,62 @@ export function ItemList({
                       layoutId="vk-item-selected"
                       transition={SPRING_CRISP}
                       aria-hidden="true"
-                      className="absolute inset-0 rounded-lg border border-[var(--vk-selected-border)] bg-[var(--vk-selected-bg)] shadow-[var(--vk-shadow-sm)]"
+                      className="absolute inset-0 rounded-xl border border-[var(--vk-selected-border)] bg-[var(--vk-selected-bg)] shadow-[var(--vk-shadow-sm)]"
                     />
                   ) : null}
                   <div className="relative z-10">
                     <ItemIcon item={entry.item} faviconAdapter={faviconAdapter} />
                   </div>
                   <div className="relative z-10 min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="truncate text-[13.5px] font-medium text-[var(--vk-fg)]">
-                        {entry.item.name}
-                      </span>
-                      {entry.item.favorite ? (
-                        <Star className="h-3 w-3 shrink-0 fill-amber-400 text-amber-500" />
-                      ) : null}
-                      {isConflict ? (
-                        <Badge variant="warning" className="px-1.5 py-0 text-[10px]">
-                          <AlertTriangle className="h-2.5 w-2.5" />
-                          Conflict
-                        </Badge>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate text-[13.5px] font-semibold text-[var(--vk-fg)]">
+                          {entry.item.name}
+                        </span>
+                        {entry.item.favorite ? (
+                          <Star className="h-3 w-3 shrink-0 fill-amber-400 text-amber-500" />
+                        ) : null}
+                        {isConflict ? (
+                          <Badge variant="warning" className="px-1.5 py-0 text-[10px]">
+                            <AlertTriangle className="h-2.5 w-2.5" />
+                            Conflict
+                          </Badge>
+                        ) : null}
+                      </div>
+                      {updatedLabel ? (
+                        <span className="vk-tabular shrink-0 text-[11px] text-[var(--vk-fg-subtle)]">
+                          {updatedLabel}
+                        </span>
                       ) : null}
                     </div>
-                    <p className="mt-0.5 truncate text-xs text-[var(--vk-fg-muted)]">
-                      {getSecondarySubtitle(entry) || t(`vault.itemTypes.${entry.item.type}`)}
-                    </p>
+
+                    <p className="mt-0.5 truncate text-xs text-[var(--vk-fg-muted)]">{subtitle}</p>
+
+                    {showDomainMeta || hasTotp || folderName ? (
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[var(--vk-fg-subtle)]">
+                        {showDomainMeta ? (
+                          <span className="inline-flex min-w-0 max-w-[155px] items-center gap-1 truncate">
+                            <Globe className="h-2.5 w-2.5 shrink-0 opacity-75" />
+                            <span className="truncate">{displayDomain}</span>
+                          </span>
+                        ) : null}
+                        {folderName ? (
+                          <span className="inline-flex min-w-0 max-w-[110px] items-center gap-1 truncate">
+                            <FolderIcon className="h-2.5 w-2.5 shrink-0 opacity-75" />
+                            <span className="truncate">{folderName}</span>
+                          </span>
+                        ) : null}
+                        {hasTotp ? (
+                          <span className="inline-flex items-center gap-0.5 rounded bg-[var(--vk-accent-soft)] px-1 py-0 text-[10px] font-medium text-[var(--vk-accent-soft-fg)]">
+                            <ShieldCheck className="h-2.5 w-2.5" />
+                            2FA
+                          </span>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </div>
                   {entry.item.images && entry.item.images.length > 0 && entry.item.images[0] ? (
-                    <div className="relative z-10 h-9 w-12 shrink-0 overflow-hidden rounded-md border border-[var(--vk-border)] bg-black/10">
+                    <div className="relative z-10 h-10 w-14 shrink-0 overflow-hidden rounded-md border border-[var(--vk-border)] bg-black/10">
                       <img
                         src={entry.item.images[0].dataUrl}
                         alt={entry.item.images[0].caption || entry.item.name}

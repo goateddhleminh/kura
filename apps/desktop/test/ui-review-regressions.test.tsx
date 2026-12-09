@@ -6,11 +6,14 @@ import {
   I18nProvider,
   ItemImagesEditor,
   ItemImagesGallery,
+  ItemList,
   MorphCopyButton,
   PasswordGeneratorPanel,
   ToastProvider,
   VaultShell,
   itemMatchesSearch,
+  type DecryptedFolderEntry,
+  type DecryptedItemEntry,
   type UserSettings,
 } from "@vaultkey/ui";
 
@@ -239,5 +242,88 @@ describe("Code review regression tests (@vaultkey/ui)", () => {
     };
     expect(itemMatchesSearch(sampleItem, "butterfly")).toBe(true);
     expect(itemMatchesSearch(sampleItem, "nonexistent")).toBe(false);
+  });
+
+  it("displays linked website logos (with fallback) and rich account metadata in ItemList", async () => {
+    const folders: DecryptedFolderEntry[] = [
+      {
+        folder: {
+          id: "33333333-3333-4333-8333-333333333301",
+          vaultId: "11111111-1111-4111-8111-111111111111",
+          name: "Chess",
+          parentId: null,
+          createdAt: "2026-12-08T00:00:00.000Z",
+          updatedAt: "2026-12-08T00:00:00.000Z",
+        },
+        revision: 1,
+        syncSeq: 1,
+        deletedAt: null,
+      },
+    ];
+
+    const entries: DecryptedItemEntry[] = [
+      {
+        item: {
+          id: "44444444-4444-4444-8444-444444444401",
+          vaultId: "11111111-1111-4111-8111-111111111111",
+          folderId: folders[0]!.folder.id,
+          tagIds: [],
+          type: "login",
+          name: "Grandmaster Alt",
+          username: "player@example.com",
+          password: "secret",
+          urls: ["https://www.chess.com/login"],
+          totp: "JBSWY3DPEHPK3PXP",
+          favorite: true,
+          note: "",
+          customFields: [],
+          createdAt: "2026-12-08T00:00:00.000Z",
+          updatedAt: new Date().toISOString(),
+        },
+        revision: 1,
+        syncSeq: 1,
+        deletedAt: null,
+      },
+    ];
+
+    render(
+      <I18nProvider locale="en">
+        <ItemList
+          items={entries}
+          folders={folders}
+          selectedItemId={entries[0]!.item.id}
+          onSelectItem={vi.fn()}
+          searchQuery=""
+          onSearchChange={vi.fn()}
+          sortField="name"
+          sortDirection="asc"
+          onSortFieldChange={vi.fn()}
+          onToggleSortDirection={vi.fn()}
+        />
+      </I18nProvider>,
+    );
+
+    // Rich account metadata: title, email/username, domain, folder, 2FA badge
+    expect(screen.getByText("Grandmaster Alt")).toBeTruthy();
+    expect(screen.getByText("player@example.com")).toBeTruthy();
+    expect(screen.getByText("chess.com")).toBeTruthy();
+    expect(screen.getByText("Chess")).toBeTruthy();
+    expect(screen.getByText("2FA")).toBeTruthy();
+
+    // Website logo renders from Google S2, falls back to DuckDuckGo on error, then initials
+    const logo = screen.getByAltText("www.chess.com logo") as HTMLImageElement;
+    expect(logo.src).toContain("google.com/s2/favicons?domain=chess.com&sz=64");
+
+    fireEvent.error(logo);
+    await waitFor(() => {
+      const fallback = screen.getByAltText("www.chess.com logo") as HTMLImageElement;
+      expect(fallback.src).toContain("icons.duckduckgo.com/ip3/chess.com.ico");
+    });
+
+    fireEvent.error(screen.getByAltText("www.chess.com logo"));
+    await waitFor(() => {
+      expect(screen.queryByAltText("www.chess.com logo")).toBeNull();
+      expect(screen.getByText("GA")).toBeTruthy();
+    });
   });
 });

@@ -72,6 +72,7 @@ export function extractPublicDomain(urlString: string | undefined): string | nul
       !host ||
       host === "localhost" ||
       host.endsWith(".local") ||
+      !host.includes(".") ||
       /^\d{1,3}(\.\d{1,3}){3}$/.test(host) ||
       host.includes(":")
     ) {
@@ -81,6 +82,40 @@ export function extractPublicDomain(urlString: string | undefined): string | nul
   } catch {
     return null;
   }
+}
+
+export function extractPrimaryDomain(item: VaultItem): string | null {
+  if (item.type === "login") {
+    for (const url of item.urls) {
+      const domain = extractPublicDomain(url);
+      if (domain) return domain;
+    }
+  }
+  for (const field of item.customFields) {
+    if (field.type === "url") {
+      const domain = extractPublicDomain(field.value);
+      if (domain) return domain;
+    }
+  }
+  return null;
+}
+
+export function formatDisplayDomain(domain: string | null | undefined): string | null {
+  if (!domain) return null;
+  return domain.replace(/^www\./i, "");
+}
+
+export function buildPublicFaviconCandidates(domain: string): string[] {
+  const normalized = domain
+    .trim()
+    .toLowerCase()
+    .replace(/^www\./, "");
+  if (!normalized) return [];
+  const encoded = encodeURIComponent(normalized);
+  return [
+    `https://www.google.com/s2/favicons?domain=${encoded}&sz=64`,
+    `https://icons.duckduckgo.com/ip3/${encoded}.ico`,
+  ];
 }
 
 export function isSafeExternalUrl(urlString: string): boolean {

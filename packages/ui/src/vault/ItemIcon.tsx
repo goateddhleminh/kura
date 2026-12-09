@@ -1,9 +1,9 @@
 import type { ItemType, VaultItem } from "@vaultkey/core";
 import { CreditCard, FileText, Globe, KeyRound, UserSquare2, Wifi } from "lucide-react";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { cn } from "../components/cn.js";
 import type { FaviconAdapter } from "../platform/types.js";
-import { extractPublicDomain } from "./types.js";
+import { buildPublicFaviconCandidates, extractPrimaryDomain } from "./types.js";
 
 export function TypeGlyph({ type, className }: { type: ItemType; className?: string }) {
   switch (type) {
@@ -38,27 +38,28 @@ export interface ItemIconProps {
 }
 
 export function ItemIcon({ item, faviconAdapter, size = "sm" }: ItemIconProps) {
-  const domain = item.type === "login" ? extractPublicDomain(item.urls[0]) : null;
-  const [faviconUrl, setFaviconUrl] = useState<string | null>(null);
-  const [errored, setErrored] = useState(false);
+  const domain = extractPrimaryDomain(item);
+  const [adapterUrl, setAdapterUrl] = useState<string | null>(null);
+  const [candidateIndex, setCandidateIndex] = useState(0);
 
   useEffect(() => {
     let active = true;
-    setErrored(false);
+    setAdapterUrl(null);
+    setCandidateIndex(0);
     if (!domain || !faviconAdapter) {
-      setFaviconUrl(null);
       return;
     }
     void faviconAdapter
       .fetchFaviconUrl(domain)
       .then((url) => {
         if (active) {
-          setFaviconUrl(url);
+          setAdapterUrl(url);
+          setCandidateIndex(0);
         }
       })
       .catch(() => {
         if (active) {
-          setFaviconUrl(null);
+          setAdapterUrl(null);
         }
       });
     return () => {
@@ -66,7 +67,23 @@ export function ItemIcon({ item, faviconAdapter, size = "sm" }: ItemIconProps) {
     };
   }, [domain, faviconAdapter]);
 
-  const boxClass = size === "md" ? "h-11 w-11 rounded-xl" : "h-8 w-8 rounded-lg";
+  const candidateUrls = useMemo(() => {
+    if (!domain) return [];
+    const list: string[] = [];
+    if (adapterUrl) {
+      list.push(adapterUrl);
+    }
+    for (const fallback of buildPublicFaviconCandidates(domain)) {
+      if (!list.includes(fallback)) {
+        list.push(fallback);
+      }
+    }
+    return list;
+  }, [domain, adapterUrl]);
+
+  const activeFaviconUrl = candidateUrls[candidateIndex] ?? null;
+
+  const boxClass = size === "md" ? "h-12 w-12 rounded-xl" : "h-9 w-9 rounded-[10px]";
   const iconClass = size === "md" ? "h-5 w-5" : "h-4 w-4";
   const isLogin = item.type === "login";
 
@@ -74,18 +91,22 @@ export function ItemIcon({ item, faviconAdapter, size = "sm" }: ItemIconProps) {
     <div
       className={cn(
         "flex shrink-0 items-center justify-center overflow-hidden border",
-        isLogin
-          ? "border-[var(--vk-selected-border)]/70 bg-[var(--vk-accent-soft)] text-[var(--vk-accent-soft-fg)]"
-          : "border-[var(--vk-border)] bg-[var(--vk-bg-elevated)] text-[var(--vk-fg-muted)]",
+        activeFaviconUrl
+          ? "border-[var(--vk-border)] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.08)]"
+          : isLogin
+            ? "border-[var(--vk-selected-border)]/70 bg-[var(--vk-accent-soft)] text-[var(--vk-accent-soft-fg)]"
+            : "border-[var(--vk-border)] bg-[var(--vk-bg-elevated)] text-[var(--vk-fg-muted)]",
         boxClass,
       )}
     >
-      {faviconUrl && !errored ? (
+      {activeFaviconUrl ? (
         <img
-          src={faviconUrl}
-          alt=""
-          className={cn("object-contain rounded-sm", size === "md" ? "h-6 w-6" : "h-4 w-4")}
-          onError={() => setErrored(true)}
+          src={activeFaviconUrl}
+          alt={domain ? `${domain} logo` : ""}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          className={cn("object-contain", size === "md" ? "h-7 w-7" : "h-5 w-5")}
+          onError={() => setCandidateIndex((idx) => idx + 1)}
         />
       ) : isLogin ? (
         <span
