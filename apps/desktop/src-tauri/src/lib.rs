@@ -212,6 +212,30 @@ fn window_get_screen_capture_protection(win_sec: State<'_, WindowSecurityState>)
 }
 
 #[tauri::command]
+fn window_minimize(window: WebviewWindow) -> Result<(), String> {
+    window.minimize().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn window_toggle_maximize(window: WebviewWindow) -> Result<(), String> {
+    if window.is_maximized().unwrap_or(false) {
+        window.unmaximize().map_err(|e| e.to_string())
+    } else {
+        window.maximize().map_err(|e| e.to_string())
+    }
+}
+
+#[tauri::command]
+fn window_close(window: WebviewWindow) -> Result<(), String> {
+    window.close().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn window_start_dragging(window: WebviewWindow) -> Result<(), String> {
+    window.start_dragging().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn clipboard_copy_secret(text: String) -> Result<String, String> {
     clipboard::copy_secret_and_digest(&text)
 }
@@ -315,6 +339,10 @@ pub fn run() {
             hello_quick_unlock,
             window_set_screen_capture_protection,
             window_get_screen_capture_protection,
+            window_minimize,
+            window_toggle_maximize,
+            window_close,
+            window_start_dragging,
             clipboard_copy_secret,
             clipboard_clear_if_unchanged,
             get_device_info,

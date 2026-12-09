@@ -3,6 +3,7 @@ import {
   ImportExportWizard,
   ItemVersionsDrawer,
   LoginForm,
+  MacWindowControls,
   Security2FA,
   Select,
   SessionsPanel,
@@ -18,6 +19,7 @@ import {
   useTranslation,
   type Locale,
   type ThemeMode,
+  type WindowControls,
 } from "@vaultkey/ui";
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -29,44 +31,65 @@ import { DesktopVaultController, useDesktopVaultController } from "./state/deskt
 import { createDefaultTauriBridge } from "./tauri/bridge.js";
 
 function AuthShellToolbar({
+  windowControls,
   onThemeChange,
   onLocaleChange,
 }: {
+  windowControls: WindowControls;
   onThemeChange: (theme: ThemeMode) => void;
   onLocaleChange: (locale: Locale) => void;
 }) {
   const { theme, setTheme } = useTheme();
   const { locale, setLocale } = useTranslation();
 
+  const handleBarMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || !windowControls.onStartDragging) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest("button, select, input, a")) return;
+    windowControls.onStartDragging();
+  };
+
   return (
-    <div className="absolute right-4 top-4 flex items-center gap-2">
-      <Select
-        aria-label="Theme"
-        value={theme}
-        onChange={(e) => {
-          const next = e.target.value as ThemeMode;
-          setTheme(next);
-          onThemeChange(next);
-        }}
-        className="h-8 w-auto text-xs"
-      >
-        <option value="dark">Dark</option>
-        <option value="light">Light</option>
-        <option value="system">System</option>
-      </Select>
-      <Select
-        aria-label="Language"
-        value={locale}
-        onChange={(e) => {
-          const next = e.target.value as Locale;
-          setLocale(next);
-          onLocaleChange(next);
-        }}
-        className="h-8 w-auto text-xs"
-      >
-        <option value="en">EN</option>
-        <option value="vi">VI</option>
-      </Select>
+    <div
+      data-tauri-drag-region
+      onMouseDown={handleBarMouseDown}
+      onDoubleClick={(e) => {
+        const target = e.target as HTMLElement | null;
+        if (target?.closest("button, select, input, a")) return;
+        windowControls.onToggleMaximize();
+      }}
+      className="absolute inset-x-0 top-0 z-20 flex h-12 select-none items-center justify-between px-4"
+    >
+      <MacWindowControls controls={windowControls} />
+      <div className="flex items-center gap-2">
+        <Select
+          aria-label="Theme"
+          value={theme}
+          onChange={(e) => {
+            const next = e.target.value as ThemeMode;
+            setTheme(next);
+            onThemeChange(next);
+          }}
+          className="h-8 w-auto text-xs"
+        >
+          <option value="dark">Dark</option>
+          <option value="light">Light</option>
+          <option value="system">System</option>
+        </Select>
+        <Select
+          aria-label="Language"
+          value={locale}
+          onChange={(e) => {
+            const next = e.target.value as Locale;
+            setLocale(next);
+            onLocaleChange(next);
+          }}
+          className="h-8 w-auto text-xs"
+        >
+          <option value="en">EN</option>
+          <option value="vi">VI</option>
+        </Select>
+      </div>
     </div>
   );
 }
@@ -75,10 +98,12 @@ function VaultKeyDesktopContent({
   api,
   platform,
   controller,
+  windowControls,
 }: {
   api: DesktopApiClient;
   platform: DesktopPlatformAdapter;
   controller: DesktopVaultController;
+  windowControls: WindowControls;
 }) {
   const snapshot = useDesktopVaultController(controller);
   const { t } = useTranslation();
@@ -97,6 +122,7 @@ function VaultKeyDesktopContent({
     return (
       <div className="vk-auth-ground relative flex h-screen flex-col items-center overflow-y-auto px-4 py-14">
         <AuthShellToolbar
+          windowControls={windowControls}
           onThemeChange={(theme) => void controller.updateSettings({ theme })}
           onLocaleChange={(locale) => void controller.updateSettings({ locale })}
         />
@@ -143,6 +169,7 @@ function VaultKeyDesktopContent({
     return (
       <div className="vk-auth-ground relative flex h-screen flex-col items-center overflow-y-auto px-4 py-14">
         <AuthShellToolbar
+          windowControls={windowControls}
           onThemeChange={(theme) => void controller.updateSettings({ theme })}
           onLocaleChange={(locale) => void controller.updateSettings({ locale })}
         />
@@ -180,6 +207,7 @@ function VaultKeyDesktopContent({
       pendingMutationsCount={snapshot.pendingMutationsCount}
       clipboardStatus={snapshot.clipboardStatus}
       faviconAdapter={platform.favicon}
+      windowControls={windowControls}
       screenCaptureSupported={snapshot.screenCaptureSupported}
       biometricsAvailable={snapshot.biometricsAvailable}
       biometricsEnabled={snapshot.biometricsEnabled}
@@ -280,7 +308,7 @@ function VaultKeyDesktopContent({
 }
 
 export function App() {
-  const { api, platform, controller } = useMemo(() => {
+  const { api, platform, controller, windowControls } = useMemo(() => {
     const bridge = createDefaultTauriBridge();
     let ctrl: DesktopVaultController | null = null;
     const apiClient = new DesktopApiClient({
@@ -291,7 +319,26 @@ export function App() {
     });
     const desktopPlatform = createDesktopPlatformAdapter(apiClient, bridge);
     ctrl = new DesktopVaultController(apiClient, desktopPlatform);
-    return { api: apiClient, platform: desktopPlatform, controller: ctrl };
+    const controls: WindowControls = {
+      onClose: () => {
+        void bridge.invoke("window_close").catch(() => undefined);
+      },
+      onMinimize: () => {
+        void bridge.invoke("window_minimize").catch(() => undefined);
+      },
+      onToggleMaximize: () => {
+        void bridge.invoke("window_toggle_maximize").catch(() => undefined);
+      },
+      onStartDragging: () => {
+        void bridge.invoke("window_start_dragging").catch(() => undefined);
+      },
+    };
+    return {
+      api: apiClient,
+      platform: desktopPlatform,
+      controller: ctrl,
+      windowControls: controls,
+    };
   }, []);
 
   const snapshot = useDesktopVaultController(controller);
@@ -317,7 +364,12 @@ export function App() {
         onLocaleChange={(locale) => void controller.updateSettings({ locale })}
       >
         <ToastProvider>
-          <VaultKeyDesktopContent api={api} platform={platform} controller={controller} />
+          <VaultKeyDesktopContent
+            api={api}
+            platform={platform}
+            controller={controller}
+            windowControls={windowControls}
+          />
         </ToastProvider>
       </I18nProvider>
     </ThemeProvider>

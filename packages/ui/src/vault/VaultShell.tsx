@@ -25,10 +25,12 @@ import {
   Badge,
   Button,
   EASE_OUT_EXPO,
+  MacWindowControls,
   SPRING_CRISP,
   SpecularCard,
   VaultTumblerEmblem,
   useToast,
+  type WindowControls,
 } from "../components/index.js";
 import { cn } from "../components/cn.js";
 import { PasswordGeneratorPanel } from "../generator/PasswordGeneratorPanel.js";
@@ -65,6 +67,7 @@ export interface VaultShellProps {
   pendingMutationsCount: number;
   clipboardStatus: ClipboardStatus;
   faviconAdapter?: FaviconAdapter;
+  windowControls?: WindowControls;
   screenCaptureSupported?: boolean;
   biometricsAvailable?: boolean;
   biometricsEnabled?: boolean;
@@ -106,6 +109,7 @@ export function VaultShell(props: VaultShellProps) {
     pendingMutationsCount,
     clipboardStatus,
     faviconAdapter,
+    windowControls,
     screenCaptureSupported,
     biometricsAvailable,
     biometricsEnabled,
@@ -342,39 +346,60 @@ export function VaultShell(props: VaultShellProps) {
     { id: "classic", label: "Classic" },
   ];
 
+  const handleHeaderMouseDown = (e: React.MouseEvent<HTMLElement>) => {
+    if (e.button !== 0 || !windowControls?.onStartDragging) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest("button, a, input, select, textarea, [role='button']")) {
+      return;
+    }
+    windowControls.onStartDragging();
+  };
+
+  const handleHeaderDoubleClick = (e: React.MouseEvent<HTMLElement>) => {
+    if (!windowControls) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest("button, a, input, select, textarea, [role='button']")) {
+      return;
+    }
+    windowControls.onToggleMaximize();
+  };
+
   return (
     <div
       data-ui-style={uiStyle}
       className={cn(
         "flex h-screen w-full flex-col overflow-hidden text-[var(--vk-fg)]",
-        isGlass ? "vk-glass-stage p-0 md:p-2.5" : "bg-[var(--vk-bg)]",
+        isGlass ? "vk-glass-stage" : "bg-[var(--vk-bg)]",
       )}
     >
       <div
-        className={cn(
-          "flex h-full w-full flex-col overflow-hidden",
-          isGlass && "vk-glass-window md:rounded-[22px]",
-        )}
+        className={cn("flex h-full w-full flex-col overflow-hidden", isGlass && "vk-glass-window")}
       >
-        {/* Top Navigation Chrome */}
+        {/* Top Navigation Chrome (MacBook frameless titlebar + drag region) */}
         <header
+          data-tauri-drag-region
+          onMouseDown={handleHeaderMouseDown}
+          onDoubleClick={handleHeaderDoubleClick}
           className={cn(
-            "flex h-13 shrink-0 items-center justify-between gap-2",
+            "flex h-12 shrink-0 select-none items-center justify-between gap-2",
             isGlass
               ? "vk-glass-header"
               : "border-b border-[var(--vk-border)] bg-[var(--vk-bg-elevated)]",
           )}
         >
-          <div className="flex h-full min-w-0 flex-1 items-center">
+          <div className="flex h-full min-w-0 flex-1 items-center" data-tauri-drag-region>
             {/* Brand zone aligned cleanly with left rail width on desktop */}
             <div
+              data-tauri-drag-region
               className={cn(
-                "flex h-full shrink-0 items-center gap-2.5 px-3 sm:px-4 md:w-60",
+                "flex h-full shrink-0 items-center gap-3 px-3.5",
                 isGlass
-                  ? "md:border-r md:border-white/12"
-                  : "md:border-r md:border-[var(--vk-border)] md:bg-[var(--vk-rail-bg)]",
+                  ? "md:w-64 md:border-r md:border-white/12"
+                  : "md:w-60 md:border-r md:border-[var(--vk-border)] md:bg-[var(--vk-rail-bg)]",
               )}
             >
+              {windowControls ? <MacWindowControls controls={windowControls} /> : null}
+
               {activeTab === "vault" ? (
                 <Button
                   type="button"
@@ -388,9 +413,9 @@ export function VaultShell(props: VaultShellProps) {
                 </Button>
               ) : null}
 
-              <div className="flex items-center gap-2.5">
-                <VaultTumblerEmblem size={28} spinning={isSyncing} className="rounded-lg" />
-                <span className="hidden text-[15px] font-semibold tracking-tight text-[var(--vk-fg)] sm:inline">
+              <div className="flex items-center gap-2" data-tauri-drag-region>
+                <VaultTumblerEmblem size={24} spinning={isSyncing} className="rounded-md" />
+                <span className="hidden text-[14px] font-semibold tracking-tight text-[var(--vk-fg)] sm:inline">
                   {t("app.name")}
                 </span>
               </div>
@@ -398,7 +423,7 @@ export function VaultShell(props: VaultShellProps) {
 
             <LayoutGroup id="vk-primary-nav">
               <nav
-                className="flex h-full min-w-0 items-center gap-2.5 overflow-x-auto px-3 lg:gap-4 lg:px-4 xl:gap-5 xl:px-5"
+                className="flex h-full min-w-0 items-center gap-2.5 overflow-x-auto overflow-y-hidden px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:gap-4 lg:px-4 xl:gap-5 xl:px-5"
                 aria-label="Primary"
               >
                 {navTabs.map((tab) => {
@@ -412,7 +437,7 @@ export function VaultShell(props: VaultShellProps) {
                       aria-current={active ? "page" : undefined}
                       onClick={() => setActiveTab(tab.id)}
                       className={cn(
-                        "relative inline-flex h-13 shrink-0 items-center gap-1.5 whitespace-nowrap px-1 text-[13px] transition-colors duration-150 active:scale-[0.98] cursor-pointer",
+                        "relative inline-flex h-full shrink-0 items-center gap-1.5 whitespace-nowrap px-1 text-[13px] transition-colors duration-150 active:scale-[0.98] cursor-pointer",
                         active
                           ? "font-semibold text-[var(--vk-fg)]"
                           : "font-medium text-[var(--vk-fg-muted)] hover:text-[var(--vk-fg)]",

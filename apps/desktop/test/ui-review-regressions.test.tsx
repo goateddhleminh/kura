@@ -422,4 +422,55 @@ describe("Code review regression tests (@vaultkey/ui)", () => {
       expect(container.querySelector(".vk-glass-stage")).toBeNull();
     });
   });
+
+  it("renders macOS traffic-light window controls and invokes close, minimize, and maximize", () => {
+    const onClose = vi.fn();
+    const onMinimize = vi.fn();
+    const onToggleMaximize = vi.fn();
+
+    render(
+      <I18nProvider locale="en">
+        <ToastProvider>
+          <VaultShell
+            vaultId="11111111-1111-4111-8111-111111111111"
+            email="test@vaultkey.app"
+            currentKeys={DUMMY_KEYS}
+            items={[]}
+            folders={[]}
+            tags={[]}
+            settings={DEFAULT_SETTINGS}
+            isOnline={true}
+            isSyncing={false}
+            pendingMutationsCount={0}
+            clipboardStatus={{ active: false, remainingSeconds: 0, digest: null }}
+            windowControls={{ onClose, onMinimize, onToggleMaximize }}
+            onSyncNow={vi.fn()}
+            onLock={vi.fn()}
+            onCopySecret={vi.fn()}
+            onSaveItem={vi.fn()}
+            onMoveToTrash={vi.fn()}
+            onRestoreItem={vi.fn()}
+            onPermanentDeleteItem={vi.fn()}
+            onKeepConflictBoth={vi.fn()}
+            onDiscardConflictCopy={vi.fn()}
+            onCreateFolder={vi.fn()}
+            onRenameFolder={vi.fn()}
+            onDeleteFolder={vi.fn()}
+            onCreateTag={vi.fn()}
+            onUpdateSettings={vi.fn()}
+            onChangeMasterPassword={vi.fn()}
+            onDeleteAccount={vi.fn()}
+          />
+        </ToastProvider>
+      </I18nProvider>,
+    );
+
+    fireEvent.click(screen.getByLabelText("Close window"));
+    fireEvent.click(screen.getByLabelText("Minimize window"));
+    fireEvent.click(screen.getByLabelText("Maximize or restore window"));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onMinimize).toHaveBeenCalledTimes(1);
+    expect(onToggleMaximize).toHaveBeenCalledTimes(1);
+  });
 });
