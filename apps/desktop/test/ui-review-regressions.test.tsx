@@ -326,4 +326,100 @@ describe("Code review regression tests (@vaultkey/ui)", () => {
       expect(screen.getByText("GA")).toBeTruthy();
     });
   });
+
+  it("switches live between UI 1 (Minimal), UI 2 (Apple Glass), and Classic styles", async () => {
+    function SwitchableShell() {
+      const [settings, setSettings] = useState<UserSettings>({
+        ...DEFAULT_SETTINGS,
+        uiStyle: "minimal",
+      });
+      const sampleEntries: DecryptedItemEntry[] = [
+        {
+          item: {
+            id: "55555555-5555-4555-8555-555555555501",
+            vaultId: "11111111-1111-4111-8111-111111111111",
+            folderId: null,
+            tagIds: [],
+            type: "login",
+            name: "Halvard Bank",
+            username: "user@example.com",
+            password: "VeryStrongUniquePassword!2026",
+            urls: ["https://halvardbank.com"],
+            favorite: false,
+            note: "Desk drawer card reader",
+            customFields: [],
+            createdAt: "2026-12-01T00:00:00.000Z",
+            updatedAt: "2026-12-08T00:00:00.000Z",
+          },
+          revision: 1,
+          syncSeq: 1,
+          deletedAt: null,
+        },
+      ];
+
+      return (
+        <I18nProvider locale="en">
+          <ToastProvider>
+            <VaultShell
+              vaultId="11111111-1111-4111-8111-111111111111"
+              email="test@vaultkey.app"
+              currentKeys={DUMMY_KEYS}
+              items={sampleEntries}
+              folders={[]}
+              tags={[]}
+              settings={settings}
+              isOnline={true}
+              isSyncing={false}
+              pendingMutationsCount={0}
+              clipboardStatus={{ active: false, remainingSeconds: 0, digest: null }}
+              onSyncNow={vi.fn()}
+              onLock={vi.fn()}
+              onCopySecret={vi.fn()}
+              onSaveItem={vi.fn()}
+              onMoveToTrash={vi.fn()}
+              onRestoreItem={vi.fn()}
+              onPermanentDeleteItem={vi.fn()}
+              onKeepConflictBoth={vi.fn()}
+              onDiscardConflictCopy={vi.fn()}
+              onCreateFolder={vi.fn()}
+              onRenameFolder={vi.fn()}
+              onDeleteFolder={vi.fn()}
+              onCreateTag={vi.fn()}
+              onUpdateSettings={(patch) => setSettings((prev) => ({ ...prev, ...patch }))}
+              onChangeMasterPassword={vi.fn()}
+              onDeleteAccount={vi.fn()}
+            />
+          </ToastProvider>
+        </I18nProvider>
+      );
+    }
+
+    const { container } = render(<SwitchableShell />);
+
+    // Starts in UI 1 (Minimal) with alphabetical header "H"
+    expect(container.querySelector('[data-ui-style="minimal"]')).toBeTruthy();
+    expect(screen.getByTestId("ui-style-minimal").getAttribute("aria-pressed")).toBe("true");
+
+    // Select item in UI 1 -> shows Minimal Password Health Banner
+    fireEvent.click(screen.getByTestId("vault-item-55555555-5555-4555-8555-555555555501"));
+    await waitFor(() => {
+      expect(screen.getByText("Strong, and only used here")).toBeTruthy();
+    });
+
+    // Switch live to UI 2 (Apple Glass)
+    fireEvent.click(screen.getByTestId("ui-style-glass"));
+    await waitFor(() => {
+      expect(container.querySelector('[data-ui-style="glass"]')).toBeTruthy();
+      expect(container.querySelector(".vk-glass-stage")).toBeTruthy();
+      expect(screen.getByText("Passwords")).toBeTruthy();
+      expect(screen.getByText("Account Options")).toBeTruthy();
+    });
+
+    // Switch live to Classic
+    fireEvent.click(screen.getByTestId("ui-style-classic"));
+    await waitFor(() => {
+      expect(container.querySelector('[data-ui-style="classic"]')).toBeTruthy();
+      expect(container.querySelector(".vk-glass-stage")).toBeNull();
+    });
+  });
 });

@@ -12,11 +12,14 @@ import type { ThemeMode } from "../theme/ThemeProvider.js";
 
 export type ClientType = "web" | "desktop";
 
+export type UiStyle = "minimal" | "glass" | "classic";
+
 export interface UserSettings {
   autoLockMinutes: number; // default 5, 0 = never
   clipboardClearSeconds: number; // default 30
   theme: ThemeMode;
   locale: Locale;
+  uiStyle?: UiStyle;
   defaultGeneratorOptions: PasswordGeneratorOptions;
   screenCaptureProtection: boolean;
 }
@@ -26,6 +29,7 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   clipboardClearSeconds: 30,
   theme: "light",
   locale: "en",
+  uiStyle: "minimal",
   defaultGeneratorOptions: {
     mode: "random",
     length: 20,

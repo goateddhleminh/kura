@@ -301,6 +301,12 @@ export function App() {
     return () => controller.dispose();
   }, [controller]);
 
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.dataset.uiStyle = snapshot.settings.uiStyle ?? "minimal";
+    }
+  }, [snapshot.settings.uiStyle]);
+
   return (
     <ThemeProvider
       theme={snapshot.settings.theme}

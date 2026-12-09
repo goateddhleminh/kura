@@ -1,8 +1,15 @@
-import type { Folder, ItemType, Tag, VaultItem } from "@vaultkey/core";
+import {
+  estimatePasswordStrength,
+  type Folder,
+  type ItemType,
+  type Tag,
+  type VaultItem,
+} from "@vaultkey/core";
 
 export type VaultNavFilter =
   | { kind: "all" }
   | { kind: "favorites" }
+  | { kind: "totp" }
   | { kind: "trash" }
   | { kind: "type"; itemType: ItemType }
   | { kind: "folder"; folderId: string }
@@ -125,6 +132,49 @@ export function isSafeExternalUrl(urlString: string): boolean {
   } catch {
     return false;
   }
+}
+
+export interface ItemSecurityStatus {
+  weak: boolean;
+  reusedCount: number;
+  strengthScore: number;
+}
+
+export interface LocalSecuritySummary {
+  issueCount: number;
+  byItemId: Map<string, ItemSecurityStatus>;
+}
+
+export function computeLocalSecuritySummary(entries: DecryptedItemEntry[]): LocalSecuritySummary {
+  const activeLogins = entries.filter(
+    (e): e is DecryptedItemEntry & { item: Extract<VaultItem, { type: "login" }> } =>
+      !e.deletedAt && e.item.type === "login" && e.item.password.length > 0,
+  );
+
+  const passwordCounts = new Map<string, number>();
+  for (const entry of activeLogins) {
+    passwordCounts.set(entry.item.password, (passwordCounts.get(entry.item.password) ?? 0) + 1);
+  }
+
+  const byItemId = new Map<string, ItemSecurityStatus>();
+  let issueCount = 0;
+
+  for (const entry of activeLogins) {
+    const { item } = entry;
+    const strength = estimatePasswordStrength(item.password, [item.name, item.username]);
+    const weak = strength.score <= 1 || item.password.length < 10;
+    const reusedCount = Math.max(0, (passwordCounts.get(item.password) ?? 1) - 1);
+    if (weak || reusedCount > 0) {
+      issueCount += 1;
+    }
+    byItemId.set(item.id, {
+      weak,
+      reusedCount,
+      strengthScore: strength.score,
+    });
+  }
+
+  return { issueCount, byItemId };
 }
 
 export function itemMatchesSearch(item: VaultItem, query: string): boolean {

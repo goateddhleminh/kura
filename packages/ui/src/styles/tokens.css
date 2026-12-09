@@ -183,6 +183,236 @@ body {
   animation: vk-dialog-in 180ms cubic-bezier(0.23, 1, 0.32, 1) both;
 }
 
+/* ==========================================================================
+   UI 1: Minimal Editorial Mac Vault (Latchkey-inspired)
+   ========================================================================== */
+
+[data-ui-style="minimal"] {
+  --vk-bg: #ffffff;
+  --vk-bg-elevated: #ffffff;
+  --vk-bg-subtle: #f7f7f8;
+  --vk-rail-bg: #f9fafb;
+  --vk-list-bg: #ffffff;
+  --vk-surface-hover: rgba(17, 24, 39, 0.045);
+  --vk-surface-active: #eef0f3;
+  --vk-selected-bg: #f3f4f6;
+  --vk-selected-border: #e5e7eb;
+  --vk-border: #eceef1;
+  --vk-border-strong: #d5d9e0;
+  --vk-fg: #111827;
+  --vk-fg-muted: #525866;
+  --vk-fg-subtle: #7c8594;
+  --vk-accent: #18181b;
+  --vk-accent-hover: #27272a;
+  --vk-accent-fg: #ffffff;
+  --vk-accent-soft: #f4f4f5;
+  --vk-accent-soft-fg: #18181b;
+  --vk-success: #0f7b4b;
+  --vk-success-soft: #e9f9ef;
+  --vk-warning: #a16207;
+  --vk-warning-soft: #fef5e3;
+  --vk-danger: #be123c;
+  --vk-danger-soft: #fdecef;
+}
+
+.dark[data-ui-style="minimal"],
+[data-theme="dark"][data-ui-style="minimal"],
+.dark [data-ui-style="minimal"],
+[data-theme="dark"] [data-ui-style="minimal"] {
+  --vk-bg: #101216;
+  --vk-bg-elevated: #15181e;
+  --vk-bg-subtle: #191d25;
+  --vk-rail-bg: #0d0f13;
+  --vk-list-bg: #111419;
+  --vk-surface-hover: rgba(255, 255, 255, 0.055);
+  --vk-surface-active: #20242e;
+  --vk-selected-bg: #1e232d;
+  --vk-selected-border: #2e3544;
+  --vk-border: #212631;
+  --vk-border-strong: #323948;
+  --vk-fg: #f4f5f7;
+  --vk-fg-muted: #9aa2b1;
+  --vk-fg-subtle: #6e7787;
+  --vk-accent: #f4f4f5;
+  --vk-accent-hover: #e4e4e7;
+  --vk-accent-fg: #111827;
+  --vk-accent-soft: rgba(255, 255, 255, 0.09);
+  --vk-accent-soft-fg: #f4f5f7;
+  --vk-success: #34d399;
+  --vk-success-soft: rgba(16, 185, 129, 0.14);
+  --vk-warning: #fbbf24;
+  --vk-warning-soft: rgba(245, 158, 11, 0.14);
+  --vk-danger: #fb7185;
+  --vk-danger-soft: rgba(244, 63, 94, 0.16);
+}
+
+/* ==========================================================================
+   UI 2: Apple Glass Spatial Translucent Material (visionOS / Apple Passwords)
+   ========================================================================== */
+
+[data-ui-style="glass"] {
+  --vk-bg: transparent;
+  --vk-bg-elevated: rgba(255, 255, 255, 0.11);
+  --vk-bg-subtle: rgba(255, 255, 255, 0.08);
+  --vk-rail-bg: rgba(24, 22, 20, 0.34);
+  --vk-list-bg: rgba(34, 31, 28, 0.24);
+  --vk-surface-hover: rgba(255, 255, 255, 0.12);
+  --vk-surface-active: rgba(255, 255, 255, 0.2);
+  --vk-selected-bg: rgba(255, 255, 255, 0.21);
+  --vk-selected-border: rgba(255, 255, 255, 0.3);
+  --vk-border: rgba(255, 255, 255, 0.15);
+  --vk-border-strong: rgba(255, 255, 255, 0.26);
+  --vk-fg: #ffffff;
+  --vk-fg-muted: rgba(255, 255, 255, 0.78);
+  --vk-fg-subtle: rgba(255, 255, 255, 0.56);
+  --vk-accent: #0a84ff;
+  --vk-accent-hover: #2492ff;
+  --vk-accent-fg: #ffffff;
+  --vk-accent-soft: rgba(10, 132, 255, 0.24);
+  --vk-accent-soft-fg: #93c5fd;
+  --vk-success: #30d158;
+  --vk-success-soft: rgba(48, 209, 88, 0.18);
+  --vk-warning: #ffd60a;
+  --vk-warning-soft: rgba(255, 214, 10, 0.18);
+  --vk-danger: #ff453a;
+  --vk-danger-soft: rgba(255, 69, 58, 0.22);
+  --vk-pw-digit: #64d2ff;
+  --vk-pw-symbol: #ffd60a;
+  --vk-shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  --vk-shadow-md: 0 14px 36px -8px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  --vk-shadow-lg: 0 28px 64px -14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  color-scheme: dark;
+}
+
+.vk-glass-stage {
+  position: relative;
+  background:
+    radial-gradient(ellipse 75% 65% at 12% 16%, rgba(168, 145, 118, 0.52) 0%, transparent 62%),
+    radial-gradient(ellipse 68% 60% at 86% 20%, rgba(114, 138, 168, 0.44) 0%, transparent 60%),
+    radial-gradient(ellipse 70% 65% at 54% 92%, rgba(145, 116, 86, 0.48) 0%, transparent 62%),
+    linear-gradient(145deg, #2b2724 0%, #3a342f 44%, #25282e 100%);
+}
+
+.vk-glass-window {
+  background: rgba(42, 39, 36, 0.52);
+  backdrop-filter: blur(34px) saturate(185%);
+  -webkit-backdrop-filter: blur(34px) saturate(185%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+.vk-glass-header {
+  background: rgba(28, 26, 24, 0.36);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.vk-glass-pane-rail {
+  background: rgba(24, 22, 20, 0.32);
+  backdrop-filter: blur(26px) saturate(175%);
+  -webkit-backdrop-filter: blur(26px) saturate(175%);
+}
+
+.vk-glass-pane-list {
+  background: rgba(34, 31, 28, 0.18);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+}
+
+.vk-glass-card {
+  background: rgba(255, 255, 255, 0.085);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 10px 30px -12px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.vk-glass-tile {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow:
+    0 6px 18px -8px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition:
+    background-color 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 110ms ease-out;
+}
+
+.vk-glass-tile:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.vk-glass-tile-active {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.36);
+  box-shadow:
+    0 10px 24px -8px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38);
+}
+
+.vk-glass-pill {
+  background: rgba(255, 255, 255, 0.13);
+  backdrop-filter: blur(18px) saturate(175%);
+  -webkit-backdrop-filter: blur(18px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.vk-glass-pill:hover {
+  background: rgba(255, 255, 255, 0.21);
+}
+
+/* Form controls inside Glass mode stay translucent with crisp white text */
+[data-ui-style="glass"] input,
+[data-ui-style="glass"] textarea,
+[data-ui-style="glass"] select {
+  background-color: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+[data-ui-style="glass"] select option {
+  background-color: #252422;
+  color: #ffffff;
+}
+
+[data-ui-style="glass"] input::placeholder,
+[data-ui-style="glass"] textarea::placeholder {
+  color: rgba(255, 255, 255, 0.54);
+}
+
+/* Reduced transparency accessibility (Apple HIG §14) */
+@media (prefers-reduced-transparency: reduce) {
+  .vk-glass-window,
+  .vk-glass-header,
+  .vk-glass-pane-rail,
+  .vk-glass-pane-list,
+  .vk-glass-card,
+  .vk-glass-tile,
+  .vk-glass-pill {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .vk-glass-window {
+    background: #232120;
+  }
+
+  .vk-glass-card,
+  .vk-glass-tile {
+    background: #302d2b;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
