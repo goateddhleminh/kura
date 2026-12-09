@@ -63,11 +63,15 @@ All vault data—usernames, passwords, URLs, notes, 2FA/TOTP keys, payment cards
 
 ## Install on Windows
 
-### Option A: Download Pre-Built Installer (GitHub Actions Artifact / Release)
+### Option A: Download Pre-Built Release (No-Install Portable ZIP or Installer)
 
-1. Download either **`VaultKey_0.1.0_x64-setup.exe`** (NSIS installer) or **`VaultKey_0.1.0_x64_en-US.msi`** (MSI installer) from the latest successful **Build Windows Desktop Installer** workflow run or Releases page.
-2. Run the installer on **Windows 10 or Windows 11 (x64)**.
-3. Launch **VaultKey** from the Start Menu, sign up (save your printable **128-bit Recovery Key Emergency Kit PDF**), and start adding accounts & screenshots.
+Download from the [GitHub Releases](https://github.com/goateddhleminh/vaultkey/releases/latest) page:
+
+- **Portable ZIP (No Installation Needed):** **`VaultKey_0.1.0_x64-portable.zip`** — unzip anywhere (Desktop, folder, or USB drive) and double-click **`VaultKey.exe`**. Keeps your encrypted SQLite vault self-contained inside `./data/` with zero installation or admin rights.
+- **NSIS Setup Installer:** **`VaultKey_0.1.0_x64-setup.exe`** — standard Start Menu & desktop installation for Windows 10 / 11 (x64).
+- **MSI Installer:** **`VaultKey_0.1.0_x64_en-US.msi`** — enterprise/Windows Installer package.
+
+Launch **VaultKey**, create your zero-knowledge account (works completely offline right out of the box—save your printable **128-bit Recovery Key Emergency Kit PDF**), and start adding accounts & screenshots.
 
 ### Option B: Build the Windows Installer Locally
 

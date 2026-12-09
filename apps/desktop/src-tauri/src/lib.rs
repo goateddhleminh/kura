@@ -230,8 +230,38 @@ fn get_device_info() -> serde_json::Value {
     })
 }
 
+fn portable_data_dir_from_exe_dir(exe_dir: &std::path::Path) -> Option<std::path::PathBuf> {
+    if exe_dir.join(".portable").exists() {
+        Some(exe_dir.join("data"))
+    } else {
+        None
+    }
+}
+
+fn active_portable_data_dir() -> Option<std::path::PathBuf> {
+    std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().and_then(portable_data_dir_from_exe_dir))
+}
+
+fn configure_portable_webview_env() {
+    if let Some(portable_data) = active_portable_data_dir() {
+        if std::env::var_os("WEBVIEW2_USER_DATA_FOLDER").is_none() {
+            let webview_dir = portable_data.join("webview2");
+            let _ = std::fs::create_dir_all(&webview_dir);
+            std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", &webview_dir);
+        }
+    }
+}
+
 fn setup_app(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
-    let data_dir = app.path().app_local_data_dir()?;
+    let data_dir = match active_portable_data_dir() {
+        Some(dir) => {
+            std::fs::create_dir_all(&dir)?;
+            dir
+        }
+        None => app.path().app_local_data_dir()?,
+    };
     let db_path = data_dir.join("vaultkey-cache.db");
     let db_state = DbState::open(&db_path).map_err(|e| format!("DB init failed: {e}"))?;
 
@@ -254,6 +284,8 @@ fn setup_app(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    configure_portable_webview_env();
+
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| setup_app(app.handle()))
@@ -289,4 +321,29 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running VaultKey Desktop");
+}
+
+#[cfg(test)]
+mod portable_tests {
+    use super::portable_data_dir_from_exe_dir;
+
+    #[test]
+    fn resolves_portable_data_dir_only_when_marker_exists() {
+        let base = std::env::temp_dir().join(format!(
+            "vaultkey-portable-test-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).expect("create temp test dir");
+
+        assert!(portable_data_dir_from_exe_dir(&base).is_none());
+
+        std::fs::write(base.join(".portable"), b"portable\n").expect("write marker");
+        assert_eq!(
+            portable_data_dir_from_exe_dir(&base),
+            Some(base.join("data"))
+        );
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
 }
