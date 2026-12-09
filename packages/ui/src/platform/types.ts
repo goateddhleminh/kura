@@ -128,6 +128,7 @@ export interface ScreenCaptureProtectionAdapter {
 }
 
 export interface FaviconAdapter {
+  getCachedFaviconUrl?(domain: string): string | null;
   fetchFaviconUrl(domain: string): Promise<string | null>;
   revokeAll(): void;
 }

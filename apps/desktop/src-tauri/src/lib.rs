@@ -1,6 +1,7 @@
 pub mod clipboard;
 pub mod crypto;
 pub mod db;
+pub mod favicon;
 pub mod hello;
 pub mod secrets;
 pub mod session;
@@ -236,6 +237,21 @@ fn window_start_dragging(window: WebviewWindow) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn favicon_load_all(
+    db: State<'_, DbState>,
+) -> Result<std::collections::HashMap<String, String>, String> {
+    favicon::load_all_cached_favicons(&db)
+}
+
+#[tauri::command]
+async fn favicon_fetch_permanent(
+    db: State<'_, DbState>,
+    domain: String,
+) -> Result<Option<String>, String> {
+    favicon::fetch_and_persist_favicon(&db, &domain).await
+}
+
+#[tauri::command]
 fn clipboard_copy_secret(text: String) -> Result<String, String> {
     clipboard::copy_secret_and_digest(&text)
 }
@@ -343,6 +359,8 @@ pub fn run() {
             window_toggle_maximize,
             window_close,
             window_start_dragging,
+            favicon_load_all,
+            favicon_fetch_permanent,
             clipboard_copy_secret,
             clipboard_clear_if_unchanged,
             get_device_info,

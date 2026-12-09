@@ -146,6 +146,10 @@ function createMockTauriEnv() {
           }
           return false as T;
         }
+        case "favicon_load_all":
+          return {} as T;
+        case "favicon_fetch_permanent":
+          return null as T;
         default:
           throw new Error(`Unhandled mock Tauri command: ${cmd}`);
       }
@@ -511,5 +515,54 @@ describe("Desktop client, DPAPI secrets, Windows Hello policy, offline sync & sy
 
     controller.dispose();
     zeroize(vaultKey);
+  });
+
+  it("permanently caches loaded website logos from SQLite and serves them instantaneously across reloads", async () => {
+    const savedLogo = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB";
+    const fetchedLogo = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAAC";
+    let fetchCalls = 0;
+
+    const faviconBridge: TauriBridge = {
+      async invoke<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
+        if (cmd === "favicon_load_all") {
+          return { "chess.com": savedLogo } as T;
+        }
+        if (cmd === "favicon_fetch_permanent") {
+          fetchCalls += 1;
+          if (args["domain"] === "lichess.org") {
+            return fetchedLogo as T;
+          }
+          return null as T;
+        }
+        throw new Error(`Unexpected command ${cmd}`);
+      },
+      async listen() {
+        return () => undefined;
+      },
+    };
+
+    const api = new DesktopApiClient({
+      baseUrl: "http://localhost:3001",
+      bridge: faviconBridge,
+      fetchImpl: async () => new Response(null, { status: 404 }),
+    });
+    const platform = createDesktopPlatformAdapter(api, faviconBridge);
+
+    // Pre-hydrated logo from SQLite loads with 0 remote fetch calls
+    const chessUrl = await platform.favicon.fetchFaviconUrl("www.chess.com");
+    expect(chessUrl).toBe(savedLogo);
+    expect(platform.favicon.getCachedFaviconUrl?.("chess.com")).toBe(savedLogo);
+    expect(fetchCalls).toBe(0);
+
+    // First-time domain fetches once via Rust permanent command and stays cached permanently
+    const lichessUrl = await platform.favicon.fetchFaviconUrl("lichess.org");
+    expect(lichessUrl).toBe(fetchedLogo);
+    expect(fetchCalls).toBe(1);
+
+    // Subsequent calls and lock/revokeAll never lose or re-fetch permanent data: logos
+    platform.favicon.revokeAll();
+    expect(platform.favicon.getCachedFaviconUrl?.("lichess.org")).toBe(fetchedLogo);
+    expect(await platform.favicon.fetchFaviconUrl("lichess.org")).toBe(fetchedLogo);
+    expect(fetchCalls).toBe(1);
   });
 });

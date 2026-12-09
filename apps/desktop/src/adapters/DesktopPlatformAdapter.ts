@@ -285,22 +285,52 @@ export class DesktopScreenCaptureAdapter implements ScreenCaptureProtectionAdapt
 
 export class DesktopFaviconAdapter implements FaviconAdapter {
   private readonly apiClient: DesktopApiClient;
-  private readonly cache = new Map<string, string | null>();
+  private readonly bridge: TauriBridge;
+  private readonly cache = new Map<string, string>();
   private readonly inflight = new Map<string, Promise<string | null>>();
+  private readonly hydrationPromise: Promise<void>;
 
-  constructor(apiClient: DesktopApiClient) {
+  constructor(apiClient: DesktopApiClient, bridge: TauriBridge) {
     this.apiClient = apiClient;
+    this.bridge = bridge;
+    this.hydrationPromise = this.hydrateFromSqlite();
   }
 
-  public async fetchFaviconUrl(domain: string): Promise<string | null> {
-    const normalized = domain
+  private normalizeDomain(domain: string): string {
+    return domain
       .trim()
       .toLowerCase()
       .replace(/^www\./, "");
+  }
+
+  private async hydrateFromSqlite(): Promise<void> {
+    try {
+      const saved = await this.bridge.invoke<Record<string, string>>("favicon_load_all");
+      if (saved && typeof saved === "object") {
+        for (const [domain, dataUrl] of Object.entries(saved)) {
+          if (typeof dataUrl === "string" && dataUrl.startsWith("data:image/")) {
+            this.cache.set(this.normalizeDomain(domain), dataUrl);
+          }
+        }
+      }
+    } catch {
+      // Non-Tauri or test environment without favicon_load_all
+    }
+  }
+
+  public getCachedFaviconUrl(domain: string): string | null {
+    const normalized = this.normalizeDomain(domain);
+    if (!normalized) return null;
+    return this.cache.get(normalized) ?? null;
+  }
+
+  public async fetchFaviconUrl(domain: string): Promise<string | null> {
+    const normalized = this.normalizeDomain(domain);
     if (!normalized) return null;
 
-    if (this.cache.has(normalized)) {
-      return this.cache.get(normalized) ?? null;
+    const immediate = this.cache.get(normalized);
+    if (immediate) {
+      return immediate;
     }
 
     const existingPromise = this.inflight.get(normalized);
@@ -308,28 +338,42 @@ export class DesktopFaviconAdapter implements FaviconAdapter {
       return existingPromise;
     }
 
-    const directPublicUrl = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(normalized)}&sz=64`;
-
-    // In standalone / local-only mode there is no remote sync backend, so resolve
-    // website logos directly via HTTPS instead of hitting an unreachable localhost API.
-    if (!this.apiClient.getAccessToken()) {
-      this.cache.set(normalized, directPublicUrl);
-      return directPublicUrl;
-    }
-
     const promise = (async () => {
+      await this.hydrationPromise;
+      const hydrated = this.cache.get(normalized);
+      if (hydrated) {
+        return hydrated;
+      }
+
+      // 1. Native Rust fetcher: downloads once via HTTPS and saves permanently to SQLite
       try {
-        const blob = await this.apiClient.fetchFaviconBlob(normalized);
-        if (blob && blob.size > 0) {
-          const objectUrl = URL.createObjectURL(blob);
-          this.cache.set(normalized, objectUrl);
-          return objectUrl;
+        const permanentDataUrl = await this.bridge.invoke<string | null>(
+          "favicon_fetch_permanent",
+          { domain: normalized },
+        );
+        if (permanentDataUrl && permanentDataUrl.startsWith("data:image/")) {
+          this.cache.set(normalized, permanentDataUrl);
+          return permanentDataUrl;
         }
       } catch {
-        // Fall through to direct HTTPS favicon lookup
+        // Fall through if running in non-Tauri / mock environment
       }
-      this.cache.set(normalized, directPublicUrl);
-      return directPublicUrl;
+
+      // 2. Fallback: optional sync backend blob
+      if (this.apiClient.getAccessToken()) {
+        try {
+          const blob = await this.apiClient.fetchFaviconBlob(normalized);
+          if (blob && blob.size > 0) {
+            const objectUrl = URL.createObjectURL(blob);
+            this.cache.set(normalized, objectUrl);
+            return objectUrl;
+          }
+        } catch {
+          // Fall through to direct HTTPS URL
+        }
+      }
+
+      return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(normalized)}&sz=64`;
     })().finally(() => {
       this.inflight.delete(normalized);
     });
@@ -339,12 +383,13 @@ export class DesktopFaviconAdapter implements FaviconAdapter {
   }
 
   public revokeAll(): void {
-    for (const url of this.cache.values()) {
-      if (url && url.startsWith("blob:")) {
+    // Only revoke temporary blob: URLs; permanent SQLite data:image/ logos remain cached
+    for (const [domain, url] of this.cache.entries()) {
+      if (url.startsWith("blob:")) {
         URL.revokeObjectURL(url);
+        this.cache.delete(domain);
       }
     }
-    this.cache.clear();
     this.inflight.clear();
   }
 }
@@ -365,7 +410,7 @@ export function createDesktopPlatformAdapter(
     platformName: deviceInfo?.platformName ?? "windows",
     clipboard: new DesktopClipboardAdapter(bridge),
     storage: new DesktopSqliteStorage(bridge),
-    favicon: new DesktopFaviconAdapter(apiClient),
+    favicon: new DesktopFaviconAdapter(apiClient, bridge),
     biometrics: new DesktopBiometricsAdapter(bridge),
     screenCaptureProtection: new DesktopScreenCaptureAdapter(bridge),
     onSystemLock(listener: () => void): () => void {

@@ -39,27 +39,44 @@ export interface ItemIconProps {
 
 export function ItemIcon({ item, faviconAdapter, size = "sm" }: ItemIconProps) {
   const domain = extractPrimaryDomain(item);
-  const [adapterUrl, setAdapterUrl] = useState<string | null>(null);
+  const syncCached = domain ? (faviconAdapter?.getCachedFaviconUrl?.(domain) ?? null) : null;
+
+  const [adapterUrl, setAdapterUrl] = useState<string | null>(syncCached);
+  const [adapterSettled, setAdapterSettled] = useState<boolean>(
+    !faviconAdapter || !domain || Boolean(syncCached),
+  );
   const [candidateIndex, setCandidateIndex] = useState(0);
 
   useEffect(() => {
     let active = true;
-    setAdapterUrl(null);
+    const immediate = domain ? (faviconAdapter?.getCachedFaviconUrl?.(domain) ?? null) : null;
+    setAdapterUrl(immediate);
     setCandidateIndex(0);
+
     if (!domain || !faviconAdapter) {
+      setAdapterSettled(true);
       return;
     }
+
+    if (immediate) {
+      setAdapterSettled(true);
+      return;
+    }
+
+    setAdapterSettled(false);
     void faviconAdapter
       .fetchFaviconUrl(domain)
       .then((url) => {
         if (active) {
           setAdapterUrl(url);
+          setAdapterSettled(true);
           setCandidateIndex(0);
         }
       })
       .catch(() => {
         if (active) {
           setAdapterUrl(null);
+          setAdapterSettled(true);
         }
       });
     return () => {
@@ -69,17 +86,24 @@ export function ItemIcon({ item, faviconAdapter, size = "sm" }: ItemIconProps) {
 
   const candidateUrls = useMemo(() => {
     if (!domain) return [];
-    const list: string[] = [];
     if (adapterUrl) {
-      list.push(adapterUrl);
-    }
-    for (const fallback of buildPublicFaviconCandidates(domain)) {
-      if (!list.includes(fallback)) {
-        list.push(fallback);
+      // Permanent cached data URL or backend blob URL — never re-fetch on reload
+      if (adapterUrl.startsWith("data:") || adapterUrl.startsWith("blob:")) {
+        return [adapterUrl];
       }
+      const list = [adapterUrl];
+      for (const fallback of buildPublicFaviconCandidates(domain)) {
+        if (!list.includes(fallback)) {
+          list.push(fallback);
+        }
+      }
+      return list;
     }
-    return list;
-  }, [domain, adapterUrl]);
+    if (!adapterSettled) {
+      return [];
+    }
+    return buildPublicFaviconCandidates(domain);
+  }, [domain, adapterUrl, adapterSettled]);
 
   const activeFaviconUrl = candidateUrls[candidateIndex] ?? null;
 

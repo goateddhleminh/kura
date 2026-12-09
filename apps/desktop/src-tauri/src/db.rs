@@ -580,6 +580,27 @@ impl DbState {
         .map_err(|e| format!("Failed to load setting: {e}"))
     }
 
+    pub fn load_settings_with_prefix(&self, prefix: &str) -> Result<Vec<(String, String)>, String> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|_| "DB lock poisoned".to_string())?;
+        let pattern = format!("{prefix}%");
+        let mut stmt = conn
+            .prepare("SELECT key, value_json FROM local_settings WHERE key LIKE ?1")
+            .map_err(|e| format!("Failed to prepare prefix query: {e}"))?;
+        let rows = stmt
+            .query_map(params![pattern], |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+            })
+            .map_err(|e| format!("Failed to query settings by prefix: {e}"))?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row.map_err(|e| format!("Row decode failed: {e}"))?);
+        }
+        Ok(out)
+    }
+
     pub fn clear_vault_data(&self) -> Result<(), String> {
         let mut conn = self
             .conn
