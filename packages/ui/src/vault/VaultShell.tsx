@@ -35,7 +35,7 @@ import {
 import { cn } from "../components/cn.js";
 import { PasswordGeneratorPanel } from "../generator/PasswordGeneratorPanel.js";
 import { useTranslation } from "../i18n/I18nProvider.js";
-import type { ClipboardStatus, FaviconAdapter, UiStyle, UserSettings } from "../platform/types.js";
+import type { ClipboardStatus, FaviconAdapter, UserSettings } from "../platform/types.js";
 import { SettingsPanel } from "../settings/SettingsPanel.js";
 import { ItemDetail } from "./ItemDetail.js";
 import { ItemEditor } from "./ItemEditor.js";
@@ -140,9 +140,6 @@ export function VaultShell(props: VaultShellProps) {
   const { t, locale } = useTranslation();
   const { notify } = useToast();
 
-  const uiStyle: UiStyle = settings.uiStyle ?? "minimal";
-  const isGlass = uiStyle === "glass";
-
   const [activeTab, setActiveTab] = useState<VaultSectionTab>("vault");
   const [filter, setFilter] = useState<VaultNavFilter>({ kind: "all" });
   const [searchQuery, setSearchQuery] = useState("");
@@ -162,13 +159,13 @@ export function VaultShell(props: VaultShellProps) {
   const activeSectionTitle = useMemo(() => {
     switch (filter.kind) {
       case "all":
-        return isGlass ? (locale === "vi" ? "Tất cả" : "All") : t("vault.allItems");
+        return locale === "vi" ? "Tất cả" : "All";
       case "favorites":
         return t("vault.favorites");
       case "totp":
-        return locale === "vi" ? "Mã xác thực 2FA" : "Two-factor codes";
+        return locale === "vi" ? "Mã 2FA" : "Codes";
       case "trash":
-        return isGlass ? (locale === "vi" ? "Đã xóa" : "Deleted") : t("vault.trash");
+        return locale === "vi" ? "Đã xóa" : "Deleted";
       case "type":
         return t(`vault.itemTypes.${filter.itemType}`);
       case "folder":
@@ -178,7 +175,7 @@ export function VaultShell(props: VaultShellProps) {
       case "tag":
         return tags.find((tg) => tg.tag.id === filter.tagId)?.tag.name ?? t("vault.tags");
     }
-  }, [filter, folders, tags, isGlass, locale, t]);
+  }, [filter, folders, tags, locale, t]);
 
   const flushPendingSearchFocus = () => {
     if (pendingSearchFocusRef.current && searchInputRef.current) {
@@ -340,12 +337,6 @@ export function VaultShell(props: VaultShellProps) {
     { id: "settings", label: t("nav.settings"), icon: <Settings className="h-3.5 w-3.5" /> },
   ];
 
-  const uiStyleOptions: Array<{ id: UiStyle; label: string }> = [
-    { id: "minimal", label: "UI 1" },
-    { id: "glass", label: "UI 2 Glass" },
-    { id: "classic", label: "Classic" },
-  ];
-
   const handleHeaderMouseDown = (e: React.MouseEvent<HTMLElement>) => {
     if (e.button !== 0 || !windowControls?.onStartDragging) return;
     const target = e.target as HTMLElement | null;
@@ -365,38 +356,20 @@ export function VaultShell(props: VaultShellProps) {
   };
 
   return (
-    <div
-      data-ui-style={uiStyle}
-      className={cn(
-        "flex h-screen w-full flex-col overflow-hidden text-[var(--vk-fg)]",
-        isGlass ? "vk-glass-stage" : "bg-[var(--vk-bg)]",
-      )}
-    >
-      <div
-        className={cn("flex h-full w-full flex-col overflow-hidden", isGlass && "vk-glass-window")}
-      >
+    <div className="vk-glass-stage flex h-screen w-full flex-col overflow-hidden text-[var(--vk-fg)]">
+      <div className="vk-glass-window flex h-full w-full flex-col overflow-hidden">
         {/* Top Navigation Chrome (MacBook frameless titlebar + drag region) */}
         <header
           data-tauri-drag-region
           onMouseDown={handleHeaderMouseDown}
           onDoubleClick={handleHeaderDoubleClick}
-          className={cn(
-            "flex h-12 shrink-0 select-none items-center justify-between gap-2",
-            isGlass
-              ? "vk-glass-header"
-              : "border-b border-[var(--vk-border)] bg-[var(--vk-bg-elevated)]",
-          )}
+          className="vk-glass-header flex h-12 shrink-0 select-none items-center justify-between gap-2"
         >
           <div className="flex h-full min-w-0 flex-1 items-center" data-tauri-drag-region>
             {/* Brand zone aligned cleanly with left rail width on desktop */}
             <div
               data-tauri-drag-region
-              className={cn(
-                "flex h-full shrink-0 items-center gap-3 px-3.5",
-                isGlass
-                  ? "md:w-64 md:border-r md:border-white/12"
-                  : "md:w-60 md:border-r md:border-[var(--vk-border)] md:bg-[var(--vk-rail-bg)]",
-              )}
+              className="flex h-full shrink-0 items-center gap-3 px-3.5 md:w-64 md:border-r md:border-white/12"
             >
               {windowControls ? <MacWindowControls controls={windowControls} /> : null}
 
@@ -451,10 +424,7 @@ export function VaultShell(props: VaultShellProps) {
                         <motion.span
                           layoutId="vk-top-tab-indicator"
                           transition={SPRING_CRISP}
-                          className={cn(
-                            "absolute inset-x-0 bottom-0 h-[2px] rounded-full",
-                            isGlass ? "bg-white" : "bg-[var(--vk-accent)]",
-                          )}
+                          className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-white"
                         />
                       ) : null}
                     </button>
@@ -465,64 +435,13 @@ export function VaultShell(props: VaultShellProps) {
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 pr-3 xl:gap-2 xl:pr-4">
-            {/* Live UI Style Switcher (UI 1 Minimal / UI 2 Apple Glass / Classic) */}
-            <LayoutGroup id="vk-ui-style-switcher">
-              <div
-                role="group"
-                aria-label="UI Style"
-                data-testid="ui-style-switcher"
-                className={cn(
-                  "flex items-center rounded-full p-0.5 text-[11px]",
-                  isGlass
-                    ? "border border-white/18 bg-white/10"
-                    : "border border-[var(--vk-border)] bg-[var(--vk-bg-subtle)]",
-                )}
-              >
-                {uiStyleOptions.map((opt) => {
-                  const active = uiStyle === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      aria-pressed={active}
-                      data-testid={`ui-style-${opt.id}`}
-                      onClick={() => void onUpdateSettings({ uiStyle: opt.id })}
-                      className={cn(
-                        "relative rounded-full px-2.5 py-1 font-medium transition-colors duration-150 active:scale-[0.96] cursor-pointer",
-                        active
-                          ? isGlass
-                            ? "text-white"
-                            : "text-[var(--vk-fg)]"
-                          : "text-[var(--vk-fg-muted)] hover:text-[var(--vk-fg)]",
-                      )}
-                    >
-                      {active ? (
-                        <motion.span
-                          layoutId="vk-ui-style-pill"
-                          transition={SPRING_CRISP}
-                          aria-hidden="true"
-                          className={cn(
-                            "absolute inset-0 rounded-full",
-                            isGlass
-                              ? "bg-white/24 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]"
-                              : "bg-[var(--vk-bg-elevated)] shadow-[var(--vk-shadow-sm)]",
-                          )}
-                        />
-                      ) : null}
-                      <span className="relative z-10 whitespace-nowrap">{opt.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </LayoutGroup>
-
             {pendingMutationsCount > 0 ? (
               <Badge variant="warning">
                 {t("app.pendingMutations", { count: pendingMutationsCount })}
               </Badge>
             ) : null}
 
-            <Badge variant={isOnline ? "success" : "muted"} className="hidden 2xl:inline-flex">
+            <Badge variant={isOnline ? "success" : "muted"} className="hidden xl:inline-flex">
               {isOnline ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
               {isOnline ? t("app.online") : t("app.offline")}
             </Badge>
@@ -546,9 +465,7 @@ export function VaultShell(props: VaultShellProps) {
               onClick={() => void onLock()}
               title={`${t("auth.lockVault")} (Ctrl+L)`}
               aria-label={t("auth.lockVault")}
-              className={
-                isGlass ? "vk-glass-pill rounded-full border-white/20 text-white" : undefined
-              }
+              className="vk-glass-pill rounded-full border-white/20 text-white"
             >
               <Lock className="h-3.5 w-3.5" />
               <span className="hidden xl:inline">{t("auth.lockVault")}</span>
@@ -564,7 +481,7 @@ export function VaultShell(props: VaultShellProps) {
               }}
               title={`${t("vault.newItem")} (Ctrl+N)`}
               aria-label={t("vault.newItem")}
-              className={isGlass || uiStyle === "minimal" ? "rounded-full" : undefined}
+              className="rounded-full"
             >
               <Plus className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">{t("vault.newItem")}</span>
@@ -612,9 +529,7 @@ export function VaultShell(props: VaultShellProps) {
                           folders={folders}
                           tags={tags}
                           filter={filter}
-                          uiStyle={uiStyle}
                           securityIssueCount={securitySummary.issueCount}
-                          isOnline={isOnline}
                           onSelectFilter={(next) => {
                             setFilter(next);
                             setMobileNavOpen(false);
@@ -642,21 +557,14 @@ export function VaultShell(props: VaultShellProps) {
                 </AnimatePresence>
 
                 {/* Pane 1: Sidebar (desktop) */}
-                <div
-                  className={cn(
-                    "hidden shrink-0 border-r border-[var(--vk-border)] md:block",
-                    isGlass ? "vk-glass-pane-rail w-64" : "w-60 bg-[var(--vk-rail-bg)]",
-                  )}
-                >
+                <div className="vk-glass-pane-rail hidden w-64 shrink-0 border-r border-[var(--vk-border)] md:block">
                   <Sidebar
                     email={email}
                     items={items}
                     folders={folders}
                     tags={tags}
                     filter={filter}
-                    uiStyle={uiStyle}
                     securityIssueCount={securitySummary.issueCount}
-                    isOnline={isOnline}
                     onSelectFilter={setFilter}
                     onOpenWatchtower={
                       renderWatchtowerTab ? () => setActiveTab("watchtower") : undefined
@@ -694,17 +602,14 @@ export function VaultShell(props: VaultShellProps) {
                       setSortDirection((d) => (d === "asc" ? "desc" : "asc"))
                     }
                     faviconAdapter={faviconAdapter}
-                    uiStyle={uiStyle}
                     activeSectionTitle={activeSectionTitle}
-                    securityByItemId={securitySummary.byItemId}
                   />
                 </div>
 
                 {/* Pane 3: Item Detail or Editor */}
                 <main
                   className={cn(
-                    "flex-1 overflow-hidden",
-                    isGlass ? "bg-transparent" : "bg-[var(--vk-bg)]",
+                    "flex-1 overflow-hidden bg-transparent",
                     !selectedEntry && editorState.mode === "closed" && "hidden md:block",
                   )}
                 >
@@ -749,12 +654,6 @@ export function VaultShell(props: VaultShellProps) {
                       tags={tags}
                       clipboardStatus={clipboardStatus}
                       faviconAdapter={faviconAdapter}
-                      uiStyle={uiStyle}
-                      securityStatus={
-                        selectedEntry
-                          ? securitySummary.byItemId.get(selectedEntry.item.id)
-                          : undefined
-                      }
                       onCopySecret={handleCopyWithToast}
                       onToggleFavorite={async (entry) => {
                         const updated: VaultItem = {

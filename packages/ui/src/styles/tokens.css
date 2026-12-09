@@ -1,73 +1,41 @@
 :root,
-[data-theme="light"] {
-  --vk-bg: #ffffff;
-  --vk-bg-elevated: #ffffff;
-  --vk-bg-subtle: #f5f6f8;
-  --vk-rail-bg: #f0f2f5;
-  --vk-list-bg: #f7f8fa;
-  --vk-surface-hover: rgba(15, 23, 42, 0.045);
-  --vk-surface-active: #e4e8ef;
-  --vk-selected-bg: #eff6ff;
-  --vk-selected-border: #93c5fd;
-  --vk-border: #e4e6eb;
-  --vk-border-strong: #cbd2dc;
-  --vk-fg: #111827;
-  --vk-fg-muted: #4b5563;
-  --vk-fg-subtle: #64748b;
-  --vk-accent: #2563eb;
-  --vk-accent-hover: #1d4ed8;
-  --vk-accent-fg: #ffffff;
-  --vk-accent-soft: #eff6ff;
-  --vk-accent-soft-fg: #1d4ed8;
-  --vk-success: #047857;
-  --vk-success-soft: #ecfdf5;
-  --vk-warning: #b45309;
-  --vk-warning-soft: #fffbeb;
-  --vk-danger: #dc2626;
-  --vk-danger-soft: #fef2f2;
-  --vk-pw-digit: #1d4ed8;
-  --vk-pw-symbol: #b45309;
-  --vk-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --vk-shadow-md: 0 6px 20px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
-  --vk-shadow-lg: 0 18px 40px -12px rgba(15, 23, 42, 0.14), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
-  --vk-font-sans:
-    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
-  --vk-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  color-scheme: light;
-}
-
+[data-theme="light"],
 .dark,
 [data-theme="dark"] {
-  --vk-bg: #12151a;
-  --vk-bg-elevated: #171b22;
-  --vk-bg-subtle: #1c212a;
-  --vk-rail-bg: #0f1216;
-  --vk-list-bg: #151920;
-  --vk-surface-hover: rgba(248, 250, 252, 0.05);
-  --vk-surface-active: #232934;
-  --vk-selected-bg: rgba(59, 130, 246, 0.14);
-  --vk-selected-border: rgba(96, 165, 250, 0.42);
-  --vk-border: #252b36;
-  --vk-border-strong: #363f4f;
-  --vk-fg: #f1f5f9;
-  --vk-fg-muted: #94a3b8;
-  --vk-fg-subtle: #78869b;
-  --vk-accent: #3b82f6;
-  --vk-accent-hover: #2563eb;
+  --vk-bg: #252220;
+  --vk-bg-elevated: rgba(255, 255, 255, 0.11);
+  --vk-bg-subtle: rgba(255, 255, 255, 0.08);
+  --vk-rail-bg: rgba(24, 22, 20, 0.34);
+  --vk-list-bg: rgba(34, 31, 28, 0.24);
+  --vk-surface-hover: rgba(255, 255, 255, 0.12);
+  --vk-surface-active: rgba(255, 255, 255, 0.2);
+  --vk-selected-bg: rgba(255, 255, 255, 0.21);
+  --vk-selected-border: rgba(255, 255, 255, 0.3);
+  --vk-border: rgba(255, 255, 255, 0.15);
+  --vk-border-strong: rgba(255, 255, 255, 0.26);
+  --vk-fg: #ffffff;
+  --vk-fg-muted: rgba(255, 255, 255, 0.78);
+  --vk-fg-subtle: rgba(255, 255, 255, 0.56);
+  --vk-accent: #0a84ff;
+  --vk-accent-hover: #2492ff;
   --vk-accent-fg: #ffffff;
-  --vk-accent-soft: rgba(59, 130, 246, 0.14);
+  --vk-accent-soft: rgba(10, 132, 255, 0.24);
   --vk-accent-soft-fg: #93c5fd;
-  --vk-success: #34d399;
-  --vk-success-soft: rgba(16, 185, 129, 0.12);
-  --vk-warning: #fbbf24;
-  --vk-warning-soft: rgba(245, 158, 11, 0.12);
-  --vk-danger: #f87171;
-  --vk-danger-soft: rgba(239, 68, 68, 0.14);
-  --vk-pw-digit: #60a5fa;
-  --vk-pw-symbol: #fbbf24;
-  --vk-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
-  --vk-shadow-md: 0 8px 24px -4px rgba(0, 0, 0, 0.42);
-  --vk-shadow-lg: 0 22px 48px -12px rgba(0, 0, 0, 0.6);
+  --vk-success: #30d158;
+  --vk-success-soft: rgba(48, 209, 88, 0.18);
+  --vk-warning: #ffd60a;
+  --vk-warning-soft: rgba(255, 214, 10, 0.18);
+  --vk-danger: #ff453a;
+  --vk-danger-soft: rgba(255, 69, 58, 0.22);
+  --vk-pw-digit: #64d2ff;
+  --vk-pw-symbol: #ffd60a;
+  --vk-shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  --vk-shadow-md: 0 14px 36px -8px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  --vk-shadow-lg: 0 28px 64px -14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --vk-font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto,
+    "Helvetica Neue", sans-serif;
+  --vk-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color-scheme: dark;
 }
 
@@ -92,10 +60,10 @@ body {
   outline-offset: 2px;
 }
 
-/* Native-feel subtle scrollbars themed from the neutral slate ladder */
+/* Native-feel subtle scrollbars */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--vk-border-strong) transparent;
+  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -108,24 +76,33 @@ body {
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: var(--vk-border-strong);
+  background-color: rgba(255, 255, 255, 0.24);
   border-radius: 999px;
 }
 
 .vk-surface {
-  background-color: var(--vk-bg-elevated);
+  background: rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
   border: 1px solid var(--vk-border);
   box-shadow: var(--vk-shadow-sm);
 }
 
 .vk-surface-elevated {
-  background-color: var(--vk-bg-elevated);
-  border: 1px solid var(--vk-border);
+  background: rgba(38, 35, 33, 0.86);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  border: 1px solid var(--vk-border-strong);
   box-shadow: var(--vk-shadow-md);
 }
 
 .vk-auth-ground {
-  background-color: var(--vk-bg-subtle);
+  position: relative;
+  background:
+    radial-gradient(ellipse 75% 65% at 12% 16%, rgba(168, 145, 118, 0.52) 0%, transparent 62%),
+    radial-gradient(ellipse 68% 60% at 86% 20%, rgba(114, 138, 168, 0.44) 0%, transparent 60%),
+    radial-gradient(ellipse 70% 65% at 54% 92%, rgba(145, 116, 86, 0.48) 0%, transparent 62%),
+    linear-gradient(145deg, #2b2724 0%, #3a342f 44%, #25282e 100%);
 }
 
 .vk-mono {
@@ -184,105 +161,8 @@ body {
 }
 
 /* ==========================================================================
-   UI 1: Minimal Editorial Mac Vault (Latchkey-inspired)
+   Apple Glass Spatial Translucent Material (VaultKey Default UI)
    ========================================================================== */
-
-[data-ui-style="minimal"] {
-  --vk-bg: #ffffff;
-  --vk-bg-elevated: #ffffff;
-  --vk-bg-subtle: #f7f7f8;
-  --vk-rail-bg: #f9fafb;
-  --vk-list-bg: #ffffff;
-  --vk-surface-hover: rgba(17, 24, 39, 0.045);
-  --vk-surface-active: #eef0f3;
-  --vk-selected-bg: #f3f4f6;
-  --vk-selected-border: #e5e7eb;
-  --vk-border: #eceef1;
-  --vk-border-strong: #d5d9e0;
-  --vk-fg: #111827;
-  --vk-fg-muted: #525866;
-  --vk-fg-subtle: #7c8594;
-  --vk-accent: #18181b;
-  --vk-accent-hover: #27272a;
-  --vk-accent-fg: #ffffff;
-  --vk-accent-soft: #f4f4f5;
-  --vk-accent-soft-fg: #18181b;
-  --vk-success: #0f7b4b;
-  --vk-success-soft: #e9f9ef;
-  --vk-warning: #a16207;
-  --vk-warning-soft: #fef5e3;
-  --vk-danger: #be123c;
-  --vk-danger-soft: #fdecef;
-}
-
-.dark[data-ui-style="minimal"],
-[data-theme="dark"][data-ui-style="minimal"],
-.dark [data-ui-style="minimal"],
-[data-theme="dark"] [data-ui-style="minimal"] {
-  --vk-bg: #101216;
-  --vk-bg-elevated: #15181e;
-  --vk-bg-subtle: #191d25;
-  --vk-rail-bg: #0d0f13;
-  --vk-list-bg: #111419;
-  --vk-surface-hover: rgba(255, 255, 255, 0.055);
-  --vk-surface-active: #20242e;
-  --vk-selected-bg: #1e232d;
-  --vk-selected-border: #2e3544;
-  --vk-border: #212631;
-  --vk-border-strong: #323948;
-  --vk-fg: #f4f5f7;
-  --vk-fg-muted: #9aa2b1;
-  --vk-fg-subtle: #6e7787;
-  --vk-accent: #f4f4f5;
-  --vk-accent-hover: #e4e4e7;
-  --vk-accent-fg: #111827;
-  --vk-accent-soft: rgba(255, 255, 255, 0.09);
-  --vk-accent-soft-fg: #f4f5f7;
-  --vk-success: #34d399;
-  --vk-success-soft: rgba(16, 185, 129, 0.14);
-  --vk-warning: #fbbf24;
-  --vk-warning-soft: rgba(245, 158, 11, 0.14);
-  --vk-danger: #fb7185;
-  --vk-danger-soft: rgba(244, 63, 94, 0.16);
-}
-
-/* ==========================================================================
-   UI 2: Apple Glass Spatial Translucent Material (visionOS / Apple Passwords)
-   ========================================================================== */
-
-[data-ui-style="glass"] {
-  --vk-bg: transparent;
-  --vk-bg-elevated: rgba(255, 255, 255, 0.11);
-  --vk-bg-subtle: rgba(255, 255, 255, 0.08);
-  --vk-rail-bg: rgba(24, 22, 20, 0.34);
-  --vk-list-bg: rgba(34, 31, 28, 0.24);
-  --vk-surface-hover: rgba(255, 255, 255, 0.12);
-  --vk-surface-active: rgba(255, 255, 255, 0.2);
-  --vk-selected-bg: rgba(255, 255, 255, 0.21);
-  --vk-selected-border: rgba(255, 255, 255, 0.3);
-  --vk-border: rgba(255, 255, 255, 0.15);
-  --vk-border-strong: rgba(255, 255, 255, 0.26);
-  --vk-fg: #ffffff;
-  --vk-fg-muted: rgba(255, 255, 255, 0.78);
-  --vk-fg-subtle: rgba(255, 255, 255, 0.56);
-  --vk-accent: #0a84ff;
-  --vk-accent-hover: #2492ff;
-  --vk-accent-fg: #ffffff;
-  --vk-accent-soft: rgba(10, 132, 255, 0.24);
-  --vk-accent-soft-fg: #93c5fd;
-  --vk-success: #30d158;
-  --vk-success-soft: rgba(48, 209, 88, 0.18);
-  --vk-warning: #ffd60a;
-  --vk-warning-soft: rgba(255, 214, 10, 0.18);
-  --vk-danger: #ff453a;
-  --vk-danger-soft: rgba(255, 69, 58, 0.22);
-  --vk-pw-digit: #64d2ff;
-  --vk-pw-symbol: #ffd60a;
-  --vk-shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  --vk-shadow-md: 0 14px 36px -8px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.24);
-  --vk-shadow-lg: 0 28px 64px -14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  color-scheme: dark;
-}
 
 .vk-glass-stage {
   position: relative;
@@ -371,27 +251,29 @@ body {
   background: rgba(255, 255, 255, 0.21);
 }
 
-/* Form controls inside Glass mode stay translucent with crisp white text */
-[data-ui-style="glass"] input,
-[data-ui-style="glass"] textarea,
-[data-ui-style="glass"] select {
+/* Form controls stay translucent with crisp white text */
+input,
+textarea,
+select {
   background-color: rgba(255, 255, 255, 0.1);
   border-color: rgba(255, 255, 255, 0.18);
   color: #ffffff;
 }
 
-[data-ui-style="glass"] select option {
+select option {
   background-color: #252422;
   color: #ffffff;
 }
 
-[data-ui-style="glass"] input::placeholder,
-[data-ui-style="glass"] textarea::placeholder {
+input::placeholder,
+textarea::placeholder {
   color: rgba(255, 255, 255, 0.54);
 }
 
 /* Reduced transparency accessibility (Apple HIG §14) */
 @media (prefers-reduced-transparency: reduce) {
+  .vk-surface,
+  .vk-surface-elevated,
   .vk-glass-window,
   .vk-glass-header,
   .vk-glass-pane-rail,

@@ -8,9 +8,7 @@ import {
   FolderPlus,
   Globe,
   KeyRound,
-  Layers,
   Plus,
-  ShieldCheck,
   Star,
   Tag as TagIcon,
   Trash2,
@@ -20,7 +18,6 @@ import React, { useId, useState } from "react";
 import { Button, Input, SPRING_CRISP } from "../components/index.js";
 import { cn } from "../components/cn.js";
 import { useTranslation } from "../i18n/I18nProvider.js";
-import type { UiStyle } from "../platform/types.js";
 import { TypeGlyph } from "./ItemIcon.js";
 import type {
   DecryptedFolderEntry,
@@ -29,17 +26,13 @@ import type {
   VaultNavFilter,
 } from "./types.js";
 
-const ITEM_TYPES: ItemType[] = ["login", "card", "note", "identity", "wifi", "license"];
-
 export interface SidebarProps {
   email?: string;
   items: DecryptedItemEntry[];
   folders: DecryptedFolderEntry[];
   tags: DecryptedTagEntry[];
   filter: VaultNavFilter;
-  uiStyle?: UiStyle;
   securityIssueCount?: number;
-  isOnline?: boolean;
   onSelectFilter: (filter: VaultNavFilter) => void;
   onOpenWatchtower?: () => void;
   onCreateFolder: (name: string) => Promise<void>;
@@ -55,7 +48,6 @@ function SidebarRow({
   icon,
   label,
   count,
-  badgeClassName,
   className,
 }: {
   active: boolean;
@@ -64,7 +56,6 @@ function SidebarRow({
   icon: React.ReactNode;
   label: string;
   count: number;
-  badgeClassName?: string;
   className?: string;
 }) {
   return (
@@ -92,12 +83,7 @@ function SidebarRow({
         {icon}
         <span className="truncate">{label}</span>
       </span>
-      <span
-        className={cn(
-          "relative z-10 vk-tabular text-[11px] text-[var(--vk-fg-subtle)]",
-          badgeClassName,
-        )}
-      >
+      <span className="relative z-10 vk-tabular text-[11px] text-[var(--vk-fg-subtle)]">
         {count}
       </span>
     </button>
@@ -151,9 +137,7 @@ export function Sidebar({
   folders,
   tags,
   filter,
-  uiStyle = "classic",
   securityIssueCount = 0,
-  isOnline = true,
   onSelectFilter,
   onOpenWatchtower,
   onCreateFolder,
@@ -174,6 +158,7 @@ export function Sidebar({
   const activeItems = items.filter((e) => !e.deletedAt);
   const trashedItems = items.filter((e) => Boolean(e.deletedAt));
   const totpItems = activeItems.filter((e) => e.item.type === "login" && Boolean(e.item.totp));
+  const favoritesCount = activeItems.filter((e) => e.item.favorite).length;
   const activeFolders = folders.filter((f) => !f.deletedAt);
   const activeTags = tags.filter((tg) => !tg.deletedAt);
 
@@ -220,462 +205,243 @@ export function Sidebar({
     setNewTagOpen(false);
   };
 
-  const renderFoldersAndTags = (isGlass: boolean) => (
-    <>
-      <div>
-        <div className="mb-1.5 flex items-center justify-between px-2.5">
-          <span
-            className={cn(
-              "text-[11px] font-semibold tracking-[0.04em]",
-              isGlass ? "text-white/60" : "uppercase text-[var(--vk-fg-subtle)]",
-            )}
-          >
-            {t("vault.folders")}
-          </span>
-          <button
-            type="button"
-            onClick={() => setNewFolderOpen((v) => !v)}
-            title={t("vault.newFolder")}
-            aria-label={t("vault.newFolder")}
-            className="rounded-md p-1 text-[var(--vk-fg-subtle)] transition-colors duration-150 hover:bg-[var(--vk-surface-hover)] hover:text-[var(--vk-fg)] cursor-pointer"
-          >
-            <FolderPlus className="h-3.5 w-3.5" />
-          </button>
-        </div>
-
-        {newFolderOpen ? (
-          <form onSubmit={(e) => void handleAddFolder(e)} className="mb-2 flex gap-1.5 px-1">
-            <Input
-              autoFocus
-              value={newFolderName}
-              onChange={(e) => setNewFolderName(e.target.value)}
-              placeholder={t("vault.folderNamePlaceholder")}
-              className="h-8 text-xs"
-            />
-            <Button type="submit" size="sm" className="h-8 px-2.5">
-              {t("app.create")}
-            </Button>
-          </form>
-        ) : null}
-
-        <div className="space-y-0.5">
-          {activeFolders.map((entry) => {
-            const folderCount = activeItems.filter(
-              (i) => i.item.folderId === entry.folder.id,
-            ).length;
-            if (editingFolderId === entry.folder.id) {
-              return (
-                <form
-                  key={entry.folder.id}
-                  onSubmit={(e) => void handleRenameFolderSubmit(e, entry.folder.id)}
-                  className="flex gap-1 px-1 py-0.5"
-                >
-                  <Input
-                    autoFocus
-                    value={editingFolderName}
-                    onChange={(e) => setEditingFolderName(e.target.value)}
-                    className="h-7 text-xs"
-                  />
-                  <Button type="submit" size="sm" className="h-7 px-2">
-                    {t("app.save")}
-                  </Button>
-                </form>
-              );
-            }
-            return (
-              <div key={entry.folder.id} className="group flex items-center gap-1">
-                <SidebarRow
-                  active={isSelected({ kind: "folder", folderId: entry.folder.id })}
-                  activeLayoutId={activeLayoutId}
-                  onClick={() => onSelectFilter({ kind: "folder", folderId: entry.folder.id })}
-                  icon={<FolderIcon className="h-3.5 w-3.5 shrink-0 text-[var(--vk-fg-subtle)]" />}
-                  label={entry.folder.name}
-                  count={folderCount}
-                  className="flex-1 min-w-0"
-                />
-                <div className="hidden items-center group-hover:flex">
-                  <button
-                    type="button"
-                    aria-label={t("vault.renameFolder")}
-                    onClick={() => {
-                      setEditingFolderId(entry.folder.id);
-                      setEditingFolderName(entry.folder.name);
-                    }}
-                    className="rounded p-1 text-[var(--vk-fg-muted)] hover:text-[var(--vk-fg)] cursor-pointer"
-                  >
-                    <Edit2 className="h-3 w-3" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={t("vault.deleteFolder")}
-                    onClick={() => void onDeleteFolder(entry.folder.id)}
-                    className="rounded p-1 text-[var(--vk-fg-muted)] hover:text-[var(--vk-danger)] cursor-pointer"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      <div>
-        <div className="mb-1.5 flex items-center justify-between px-2.5">
-          <span
-            className={cn(
-              "text-[11px] font-semibold tracking-[0.04em]",
-              isGlass ? "text-white/60" : "uppercase text-[var(--vk-fg-subtle)]",
-            )}
-          >
-            {t("vault.tags")}
-          </span>
-          <button
-            type="button"
-            onClick={() => setNewTagOpen((v) => !v)}
-            title={t("vault.newTag")}
-            aria-label={t("vault.newTag")}
-            className="rounded-md p-1 text-[var(--vk-fg-subtle)] transition-colors duration-150 hover:bg-[var(--vk-surface-hover)] hover:text-[var(--vk-fg)] cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" />
-          </button>
-        </div>
-
-        {newTagOpen ? (
-          <form onSubmit={(e) => void handleAddTag(e)} className="mb-2 flex gap-1.5 px-1">
-            <Input
-              autoFocus
-              value={newTagName}
-              onChange={(e) => setNewTagName(e.target.value)}
-              placeholder={t("vault.tagNamePlaceholder")}
-              className="h-8 text-xs"
-            />
-            <Button type="submit" size="sm" className="h-8 px-2.5">
-              {t("app.create")}
-            </Button>
-          </form>
-        ) : null}
-
-        <div className="space-y-0.5">
-          {activeTags.map((entry) => (
-            <SidebarRow
-              key={entry.tag.id}
-              active={isSelected({ kind: "tag", tagId: entry.tag.id })}
-              activeLayoutId={activeLayoutId}
-              onClick={() => onSelectFilter({ kind: "tag", tagId: entry.tag.id })}
-              icon={<TagIcon className="h-3.5 w-3.5 shrink-0 text-[var(--vk-fg-subtle)]" />}
-              label={entry.tag.name}
-              count={activeItems.filter((i) => i.item.tagIds.includes(entry.tag.id)).length}
-            />
-          ))}
-        </div>
-      </div>
-    </>
-  );
-
-  // =========================================================================
-  // UI 2: Apple Glass Spatial Sidebar (2x3 Category Tiles + Frosted Groups)
-  // =========================================================================
-  if (uiStyle === "glass") {
-    const favoritesCount = activeItems.filter((e) => e.item.favorite).length;
-    return (
-      <aside className="flex h-full flex-col justify-between overflow-hidden">
-        <LayoutGroup id={sidebarId}>
-          <div className="flex-1 space-y-5 overflow-y-auto px-3.5 py-4">
-            <div className="px-1">
-              <h2 className="text-[20px] font-bold tracking-[-0.025em] text-white">
-                {locale === "vi" ? "Mật khẩu" : "Passwords"}
-              </h2>
-            </div>
-
-            {/* 2x3 Apple Category Tiles */}
-            <div className="grid grid-cols-2 gap-2.5">
-              <GlassCategoryTile
-                active={isSelected({ kind: "all" })}
-                onClick={() => onSelectFilter({ kind: "all" })}
-                icon={<KeyRound className="h-3.5 w-3.5" />}
-                iconBg="#0A84FF"
-                label={locale === "vi" ? "Tất cả" : "All"}
-                count={activeItems.length}
-              />
-              <GlassCategoryTile
-                active={isSelected({ kind: "type", itemType: "login" })}
-                onClick={() => onSelectFilter({ kind: "type", itemType: "login" })}
-                icon={<Globe className="h-3.5 w-3.5" />}
-                iconBg="#30D158"
-                label={t("vault.itemTypes.login")}
-                count={countByType("login")}
-              />
-              <GlassCategoryTile
-                active={isSelected({ kind: "totp" })}
-                onClick={() => onSelectFilter({ kind: "totp" })}
-                icon={<Clock className="h-3.5 w-3.5" />}
-                iconBg="#D9A300"
-                label={locale === "vi" ? "Mã 2FA" : "Codes"}
-                count={totpItems.length}
-              />
-              <GlassCategoryTile
-                active={isSelected({ kind: "type", itemType: "wifi" })}
-                onClick={() => onSelectFilter({ kind: "type", itemType: "wifi" })}
-                icon={<Wifi className="h-3.5 w-3.5" />}
-                iconBg="#32ADE6"
-                label="Wi-Fi"
-                count={countByType("wifi")}
-              />
-              <GlassCategoryTile
-                active={false}
-                onClick={() => onOpenWatchtower?.()}
-                icon={<AlertCircle className="h-3.5 w-3.5" />}
-                iconBg="#FF453A"
-                label={locale === "vi" ? "Bảo mật" : "Security"}
-                count={securityIssueCount}
-              />
-              <GlassCategoryTile
-                active={isSelected({ kind: "trash" })}
-                onClick={() => onSelectFilter({ kind: "trash" })}
-                icon={<Trash2 className="h-3.5 w-3.5" />}
-                iconBg="#FF9F0A"
-                label={locale === "vi" ? "Đã xóa" : "Deleted"}
-                count={trashedItems.length}
-              />
-            </div>
-
-            {/* Secondary quick categories */}
-            <div className="space-y-0.5">
-              <SidebarRow
-                active={isSelected({ kind: "favorites" })}
-                activeLayoutId={activeLayoutId}
-                onClick={() => onSelectFilter({ kind: "favorites" })}
-                icon={<Star className="h-3.5 w-3.5 text-amber-300" />}
-                label={t("vault.favorites")}
-                count={favoritesCount}
-              />
-              {(["card", "note", "identity", "license"] as ItemType[]).map((itemType) => (
-                <SidebarRow
-                  key={itemType}
-                  active={isSelected({ kind: "type", itemType })}
-                  activeLayoutId={activeLayoutId}
-                  onClick={() => onSelectFilter({ kind: "type", itemType })}
-                  icon={<TypeGlyph type={itemType} className="h-3.5 w-3.5 text-white/60" />}
-                  label={t(`vault.itemTypes.${itemType}`)}
-                  count={countByType(itemType)}
-                />
-              ))}
-            </div>
-
-            {renderFoldersAndTags(true)}
-          </div>
-        </LayoutGroup>
-
-        {email ? (
-          <div className="border-t border-white/15 px-3.5 py-2.5">
-            <div className="flex items-center justify-between gap-2 text-[11px] text-white/65">
-              <span className="truncate font-medium text-white/85" title={email}>
-                {email}
-              </span>
-              <kbd className="vk-mono shrink-0 rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-[10px] text-white/75">
-                Ctrl+L
-              </kbd>
-            </div>
-          </div>
-        ) : null}
-      </aside>
-    );
-  }
-
-  // =========================================================================
-  // UI 1: Minimal Editorial Mac Vault Sidebar (Latchkey-inspired)
-  // =========================================================================
-  if (uiStyle === "minimal") {
-    const initials = (email?.split("@")[0] ?? "VK").slice(0, 2).toUpperCase();
-    return (
-      <aside className="flex h-full flex-col justify-between overflow-hidden">
-        <LayoutGroup id={sidebarId}>
-          <div className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-            <div>
-              <div className="mb-1.5 px-2.5 text-[11px] font-medium text-[var(--vk-fg-subtle)]">
-                {t("nav.vault")}
-              </div>
-              <div className="space-y-0.5">
-                <SidebarRow
-                  active={isSelected({ kind: "all" })}
-                  activeLayoutId={activeLayoutId}
-                  onClick={() => onSelectFilter({ kind: "all" })}
-                  icon={<Layers className="h-3.5 w-3.5 text-[var(--vk-fg-subtle)]" />}
-                  label={t("vault.allItems")}
-                  count={activeItems.length}
-                />
-                {ITEM_TYPES.map((itemType) => (
-                  <SidebarRow
-                    key={itemType}
-                    active={isSelected({ kind: "type", itemType })}
-                    activeLayoutId={activeLayoutId}
-                    onClick={() => onSelectFilter({ kind: "type", itemType })}
-                    icon={
-                      <TypeGlyph
-                        type={itemType}
-                        className="h-3.5 w-3.5 text-[var(--vk-fg-subtle)]"
-                      />
-                    }
-                    label={t(`vault.itemTypes.${itemType}`)}
-                    count={countByType(itemType)}
-                  />
-                ))}
-                <SidebarRow
-                  active={isSelected({ kind: "favorites" })}
-                  activeLayoutId={activeLayoutId}
-                  onClick={() => onSelectFilter({ kind: "favorites" })}
-                  icon={<Star className="h-3.5 w-3.5 text-[var(--vk-fg-subtle)]" />}
-                  label={t("vault.favorites")}
-                  count={activeItems.filter((e) => e.item.favorite).length}
-                />
-                <SidebarRow
-                  active={isSelected({ kind: "trash" })}
-                  activeLayoutId={activeLayoutId}
-                  onClick={() => onSelectFilter({ kind: "trash" })}
-                  icon={<Trash2 className="h-3.5 w-3.5 text-[var(--vk-fg-subtle)]" />}
-                  label={t("vault.trash")}
-                  count={trashedItems.length}
-                />
-              </div>
-            </div>
-
-            <div>
-              <div className="mb-1.5 px-2.5 text-[11px] font-medium text-[var(--vk-fg-subtle)]">
-                {locale === "vi" ? "Bảo mật" : "Security"}
-              </div>
-              <div className="space-y-0.5">
-                {onOpenWatchtower ? (
-                  <SidebarRow
-                    active={false}
-                    activeLayoutId={activeLayoutId}
-                    onClick={onOpenWatchtower}
-                    icon={<ShieldCheck className="h-3.5 w-3.5 text-[var(--vk-fg-subtle)]" />}
-                    label={locale === "vi" ? "Kiểm tra bảo mật" : "Security check"}
-                    count={securityIssueCount}
-                    badgeClassName={
-                      securityIssueCount > 0
-                        ? "rounded-md bg-[var(--vk-warning-soft)] px-1.5 py-0.5 font-semibold text-[var(--vk-warning)]"
-                        : undefined
-                    }
-                  />
-                ) : null}
-                <SidebarRow
-                  active={isSelected({ kind: "totp" })}
-                  activeLayoutId={activeLayoutId}
-                  onClick={() => onSelectFilter({ kind: "totp" })}
-                  icon={<Clock className="h-3.5 w-3.5 text-[var(--vk-fg-subtle)]" />}
-                  label={locale === "vi" ? "Mã xác thực 2FA" : "Two-factor codes"}
-                  count={totpItems.length}
-                />
-              </div>
-            </div>
-
-            {renderFoldersAndTags(false)}
-          </div>
-        </LayoutGroup>
-
-        {email ? (
-          <div className="border-t border-[var(--vk-border)] px-3.5 py-3">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--vk-accent)] text-[11px] font-semibold text-[var(--vk-accent-fg)]">
-                {initials}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[12px] font-medium text-[var(--vk-fg)]" title={email}>
-                  {email}
-                </p>
-                <p className="truncate text-[10.5px] text-[var(--vk-fg-subtle)]">
-                  {isOnline
-                    ? locale === "vi"
-                      ? "Kho mã hóa sẵn sàng"
-                      : "Encrypted vault active"
-                    : locale === "vi"
-                      ? "Chế độ cục bộ"
-                      : "Local offline vault"}
-                </p>
-              </div>
-            </div>
-          </div>
-        ) : null}
-      </aside>
-    );
-  }
-
-  // =========================================================================
-  // Classic VaultKey Sidebar
-  // =========================================================================
   return (
     <aside className="flex h-full flex-col justify-between overflow-hidden">
       <LayoutGroup id={sidebarId}>
-        <div className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-          <div className="space-y-0.5">
-            <SidebarRow
+        <div className="flex-1 space-y-5 overflow-y-auto px-3.5 py-4">
+          <div className="px-1">
+            <h2 className="text-[20px] font-bold tracking-[-0.025em] text-white">
+              {locale === "vi" ? "Mật khẩu" : "Passwords"}
+            </h2>
+          </div>
+
+          {/* 2x3 Apple Glass Category Tiles */}
+          <div className="grid grid-cols-2 gap-2.5">
+            <GlassCategoryTile
               active={isSelected({ kind: "all" })}
-              activeLayoutId={activeLayoutId}
               onClick={() => onSelectFilter({ kind: "all" })}
-              icon={<Layers className="h-4 w-4 text-[var(--vk-fg-subtle)]" />}
-              label={t("vault.allItems")}
+              icon={<KeyRound className="h-3.5 w-3.5" />}
+              iconBg="#0A84FF"
+              label={locale === "vi" ? "Tất cả" : "All"}
               count={activeItems.length}
             />
-            <SidebarRow
-              active={isSelected({ kind: "favorites" })}
-              activeLayoutId={activeLayoutId}
-              onClick={() => onSelectFilter({ kind: "favorites" })}
-              icon={<Star className="h-4 w-4 text-[var(--vk-fg-subtle)]" />}
-              label={t("vault.favorites")}
-              count={activeItems.filter((e) => e.item.favorite).length}
+            <GlassCategoryTile
+              active={isSelected({ kind: "type", itemType: "login" })}
+              onClick={() => onSelectFilter({ kind: "type", itemType: "login" })}
+              icon={<Globe className="h-3.5 w-3.5" />}
+              iconBg="#30D158"
+              label={t("vault.itemTypes.login")}
+              count={countByType("login")}
             />
-            <SidebarRow
+            <GlassCategoryTile
               active={isSelected({ kind: "totp" })}
-              activeLayoutId={activeLayoutId}
               onClick={() => onSelectFilter({ kind: "totp" })}
-              icon={<Clock className="h-4 w-4 text-[var(--vk-fg-subtle)]" />}
-              label={locale === "vi" ? "Mã 2FA" : "Two-factor codes"}
+              icon={<Clock className="h-3.5 w-3.5" />}
+              iconBg="#D9A300"
+              label={locale === "vi" ? "Mã 2FA" : "Codes"}
               count={totpItems.length}
             />
-            <SidebarRow
+            <GlassCategoryTile
+              active={isSelected({ kind: "type", itemType: "wifi" })}
+              onClick={() => onSelectFilter({ kind: "type", itemType: "wifi" })}
+              icon={<Wifi className="h-3.5 w-3.5" />}
+              iconBg="#32ADE6"
+              label="Wi-Fi"
+              count={countByType("wifi")}
+            />
+            <GlassCategoryTile
+              active={false}
+              onClick={() => onOpenWatchtower?.()}
+              icon={<AlertCircle className="h-3.5 w-3.5" />}
+              iconBg="#FF453A"
+              label={locale === "vi" ? "Bảo mật" : "Security"}
+              count={securityIssueCount}
+            />
+            <GlassCategoryTile
               active={isSelected({ kind: "trash" })}
-              activeLayoutId={activeLayoutId}
               onClick={() => onSelectFilter({ kind: "trash" })}
-              icon={<Trash2 className="h-4 w-4 text-[var(--vk-fg-subtle)]" />}
-              label={t("vault.trash")}
+              icon={<Trash2 className="h-3.5 w-3.5" />}
+              iconBg="#FF9F0A"
+              label={locale === "vi" ? "Đã xóa" : "Deleted"}
               count={trashedItems.length}
             />
           </div>
 
+          {/* Secondary quick categories */}
+          <div className="space-y-0.5">
+            <SidebarRow
+              active={isSelected({ kind: "favorites" })}
+              activeLayoutId={activeLayoutId}
+              onClick={() => onSelectFilter({ kind: "favorites" })}
+              icon={<Star className="h-3.5 w-3.5 text-amber-300" />}
+              label={t("vault.favorites")}
+              count={favoritesCount}
+            />
+            {(["card", "note", "identity", "license"] as ItemType[]).map((itemType) => (
+              <SidebarRow
+                key={itemType}
+                active={isSelected({ kind: "type", itemType })}
+                activeLayoutId={activeLayoutId}
+                onClick={() => onSelectFilter({ kind: "type", itemType })}
+                icon={<TypeGlyph type={itemType} className="h-3.5 w-3.5 text-white/60" />}
+                label={t(`vault.itemTypes.${itemType}`)}
+                count={countByType(itemType)}
+              />
+            ))}
+          </div>
+
+          {/* Folders */}
           <div>
-            <div className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--vk-fg-subtle)]">
-              {t("vault.types")}
+            <div className="mb-1.5 flex items-center justify-between px-2.5">
+              <span className="text-[11px] font-semibold tracking-[0.04em] text-white/60">
+                {t("vault.folders")}
+              </span>
+              <button
+                type="button"
+                onClick={() => setNewFolderOpen((v) => !v)}
+                title={t("vault.newFolder")}
+                aria-label={t("vault.newFolder")}
+                className="rounded-md p-1 text-[var(--vk-fg-subtle)] transition-colors duration-150 hover:bg-[var(--vk-surface-hover)] hover:text-[var(--vk-fg)] cursor-pointer"
+              >
+                <FolderPlus className="h-3.5 w-3.5" />
+              </button>
             </div>
+
+            {newFolderOpen ? (
+              <form onSubmit={(e) => void handleAddFolder(e)} className="mb-2 flex gap-1.5 px-1">
+                <Input
+                  autoFocus
+                  value={newFolderName}
+                  onChange={(e) => setNewFolderName(e.target.value)}
+                  placeholder={t("vault.folderNamePlaceholder")}
+                  className="h-8 text-xs"
+                />
+                <Button type="submit" size="sm" className="h-8 px-2.5">
+                  {t("app.create")}
+                </Button>
+              </form>
+            ) : null}
+
             <div className="space-y-0.5">
-              {ITEM_TYPES.map((itemType) => (
+              {activeFolders.map((entry) => {
+                const folderCount = activeItems.filter(
+                  (i) => i.item.folderId === entry.folder.id,
+                ).length;
+                if (editingFolderId === entry.folder.id) {
+                  return (
+                    <form
+                      key={entry.folder.id}
+                      onSubmit={(e) => void handleRenameFolderSubmit(e, entry.folder.id)}
+                      className="flex gap-1 px-1 py-0.5"
+                    >
+                      <Input
+                        autoFocus
+                        value={editingFolderName}
+                        onChange={(e) => setEditingFolderName(e.target.value)}
+                        className="h-7 text-xs"
+                      />
+                      <Button type="submit" size="sm" className="h-7 px-2">
+                        {t("app.save")}
+                      </Button>
+                    </form>
+                  );
+                }
+                return (
+                  <div key={entry.folder.id} className="group flex items-center gap-1">
+                    <SidebarRow
+                      active={isSelected({ kind: "folder", folderId: entry.folder.id })}
+                      activeLayoutId={activeLayoutId}
+                      onClick={() => onSelectFilter({ kind: "folder", folderId: entry.folder.id })}
+                      icon={
+                        <FolderIcon className="h-3.5 w-3.5 shrink-0 text-[var(--vk-fg-subtle)]" />
+                      }
+                      label={entry.folder.name}
+                      count={folderCount}
+                      className="flex-1 min-w-0"
+                    />
+                    <div className="hidden items-center group-hover:flex">
+                      <button
+                        type="button"
+                        aria-label={t("vault.renameFolder")}
+                        onClick={() => {
+                          setEditingFolderId(entry.folder.id);
+                          setEditingFolderName(entry.folder.name);
+                        }}
+                        className="rounded p-1 text-[var(--vk-fg-muted)] hover:text-[var(--vk-fg)] cursor-pointer"
+                      >
+                        <Edit2 className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={t("vault.deleteFolder")}
+                        onClick={() => void onDeleteFolder(entry.folder.id)}
+                        className="rounded p-1 text-[var(--vk-fg-muted)] hover:text-[var(--vk-danger)] cursor-pointer"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Tags */}
+          <div>
+            <div className="mb-1.5 flex items-center justify-between px-2.5">
+              <span className="text-[11px] font-semibold tracking-[0.04em] text-white/60">
+                {t("vault.tags")}
+              </span>
+              <button
+                type="button"
+                onClick={() => setNewTagOpen((v) => !v)}
+                title={t("vault.newTag")}
+                aria-label={t("vault.newTag")}
+                className="rounded-md p-1 text-[var(--vk-fg-subtle)] transition-colors duration-150 hover:bg-[var(--vk-surface-hover)] hover:text-[var(--vk-fg)] cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            {newTagOpen ? (
+              <form onSubmit={(e) => void handleAddTag(e)} className="mb-2 flex gap-1.5 px-1">
+                <Input
+                  autoFocus
+                  value={newTagName}
+                  onChange={(e) => setNewTagName(e.target.value)}
+                  placeholder={t("vault.tagNamePlaceholder")}
+                  className="h-8 text-xs"
+                />
+                <Button type="submit" size="sm" className="h-8 px-2.5">
+                  {t("app.create")}
+                </Button>
+              </form>
+            ) : null}
+
+            <div className="space-y-0.5">
+              {activeTags.map((entry) => (
                 <SidebarRow
-                  key={itemType}
-                  active={isSelected({ kind: "type", itemType })}
+                  key={entry.tag.id}
+                  active={isSelected({ kind: "tag", tagId: entry.tag.id })}
                   activeLayoutId={activeLayoutId}
-                  onClick={() => onSelectFilter({ kind: "type", itemType })}
-                  icon={
-                    <TypeGlyph type={itemType} className="h-3.5 w-3.5 text-[var(--vk-fg-subtle)]" />
-                  }
-                  label={t(`vault.itemTypes.${itemType}`)}
-                  count={countByType(itemType)}
+                  onClick={() => onSelectFilter({ kind: "tag", tagId: entry.tag.id })}
+                  icon={<TagIcon className="h-3.5 w-3.5 shrink-0 text-[var(--vk-fg-subtle)]" />}
+                  label={entry.tag.name}
+                  count={activeItems.filter((i) => i.item.tagIds.includes(entry.tag.id)).length}
                 />
               ))}
             </div>
           </div>
-
-          {renderFoldersAndTags(false)}
         </div>
       </LayoutGroup>
 
       {email ? (
-        <div className="border-t border-[var(--vk-border)] px-3.5 py-2.5">
-          <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--vk-fg-subtle)]">
-            <span className="truncate font-medium text-[var(--vk-fg-muted)]" title={email}>
+        <div className="border-t border-white/15 px-3.5 py-2.5">
+          <div className="flex items-center justify-between gap-2 text-[11px] text-white/65">
+            <span className="truncate font-medium text-white/85" title={email}>
               {email}
             </span>
-            <kbd className="vk-mono shrink-0 rounded border border-[var(--vk-border-strong)] bg-[var(--vk-bg-elevated)] px-1.5 py-0.5 text-[10px]">
+            <kbd className="vk-mono shrink-0 rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-[10px] text-white/75">
               Ctrl+L
             </kbd>
           </div>

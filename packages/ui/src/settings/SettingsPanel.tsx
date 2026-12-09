@@ -18,7 +18,7 @@ import {
 import { downloadEmergencyKitPdf } from "../emergency-kit/pdf.js";
 import { PasswordGeneratorPanel } from "../generator/PasswordGeneratorPanel.js";
 import { useTranslation, type Locale } from "../i18n/I18nProvider.js";
-import type { UiStyle, UserSettings } from "../platform/types.js";
+import type { UserSettings } from "../platform/types.js";
 import { useTheme, type ThemeMode } from "../theme/ThemeProvider.js";
 
 export interface SettingsPanelProps {
@@ -144,33 +144,6 @@ export function SettingsPanel({
                   >
                     <option value="en">{t("settings.langEn")}</option>
                     <option value="vi">{t("settings.langVi")}</option>
-                  </Select>
-                </div>
-
-                <div className="sm:col-span-2">
-                  <Label htmlFor="set-ui-style">
-                    {locale === "vi" ? "Giao diện (UI Style)" : "Interface Style"}
-                  </Label>
-                  <Select
-                    id="set-ui-style"
-                    value={settings.uiStyle ?? "minimal"}
-                    onChange={(e) => void onUpdateSettings({ uiStyle: e.target.value as UiStyle })}
-                  >
-                    <option value="minimal">
-                      {locale === "vi"
-                        ? "UI 1 — Tối giản tinh gọn (Minimal Editorial)"
-                        : "UI 1 — Minimal Editorial (Clean Mac Vault)"}
-                    </option>
-                    <option value="glass">
-                      {locale === "vi"
-                        ? "UI 2 — Kính mờ Apple Glass (Translucent)"
-                        : "UI 2 — Apple Glass (Translucent Spatial Material)"}
-                    </option>
-                    <option value="classic">
-                      {locale === "vi"
-                        ? "Classic (Mặc định ban đầu)"
-                        : "Classic (Original VaultKey)"}
-                    </option>
                   </Select>
                 </div>
               </div>
