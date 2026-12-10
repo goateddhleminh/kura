@@ -4,9 +4,9 @@
 
 # 🔐 Kura
 
-[![CI](https://github.com/goateddhleminh/vaultkey/actions/workflows/ci.yml/badge.svg)](https://github.com/goateddhleminh/vaultkey/actions/workflows/ci.yml)
-[![Latest Release](https://img.shields.io/github/v/release/goateddhleminh/vaultkey?style=flat-square&color=18181B)](https://github.com/goateddhleminh/vaultkey/releases/latest)
-[![Platform](<https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20(x64)-09090B?style=flat-square>)](https://github.com/goateddhleminh/vaultkey/releases/latest)
+[![CI](https://github.com/goateddhleminh/kura/actions/workflows/ci.yml/badge.svg)](https://github.com/goateddhleminh/kura/actions/workflows/ci.yml)
+[![Latest Release](https://img.shields.io/github/v/release/goateddhleminh/kura?style=flat-square&color=18181B)](https://github.com/goateddhleminh/kura/releases/latest)
+[![Platform](<https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20(x64)-09090B?style=flat-square>)](https://github.com/goateddhleminh/kura/releases/latest)
 [![Security](https://img.shields.io/badge/Security-Argon2id%20%2B%20XChaCha20--Poly1305-047857?style=flat-square)](docs/SECURITY.md)
 
 > _A quiet, zero-knowledge Windows vault for your passwords, multi-account game inventories, and Gmail-linked logins._
@@ -51,7 +51,7 @@ Kura is built and maintained by [goateddhleminh](https://github.com/goateddhlemi
 
 ## ⬇️ Installation
 
-Download the latest release from the [GitHub Releases](https://github.com/goateddhleminh/vaultkey/releases/latest) page:
+Download the latest release from the [GitHub Releases](https://github.com/goateddhleminh/kura/releases/latest) page:
 
 - **Portable ZIP (recommended, no install needed):** Download `Kura_0.1.0_x64-portable.zip`, unzip it anywhere (Desktop, a folder, or a USB drive), and double-click `Kura.exe`. Your encrypted vault stays self-contained inside `./data/`.
 - **Windows Installer:** Download `Kura_0.1.0_x64-setup.exe` (NSIS) or `Kura_0.1.0_x64_en-US.msi` (MSI) for a standard Start Menu install.
@@ -60,7 +60,7 @@ Download the latest release from the [GitHub Releases](https://github.com/goated
 
 ## 💭 Feedback and Contributing
 
-Found a bug, have an idea for a new feature, or want to help translate Kura into another language? Please open a ticket on the [Issues page](https://github.com/goateddhleminh/vaultkey/issues) or send a pull request.
+Found a bug, have an idea for a new feature, or want to help translate Kura into another language? Please open a ticket on the [Issues page](https://github.com/goateddhleminh/kura/issues) or send a pull request.
 
 <details>
 <summary>🛠️ Building from source & optional self-hosted sync (for developers)</summary>
@@ -74,8 +74,8 @@ Found a bug, have an idea for a new feature, or want to help translate Kura into
 ### Build Windows desktop packages locally
 
 ```powershell
-git clone https://github.com/goateddhleminh/vaultkey.git
-cd vaultkey
+git clone https://github.com/goateddhleminh/kura.git
+cd kura
 pnpm install
 pnpm --filter @vaultkey/core build
 pnpm --filter @vaultkey/ui build
