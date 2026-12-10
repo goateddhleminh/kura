@@ -133,21 +133,21 @@ jobs:
       - name: Package standalone Windows Portable ZIP
         shell: pwsh
         run: |
-          $stage = Join-Path $env:RUNNER_TEMP "VaultKey-Portable"
+          $stage = Join-Path $env:RUNNER_TEMP "Kura-Portable"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          Copy-Item "apps/desktop/src-tauri/target/release/vaultkey-desktop.exe" (Join-Path $stage "VaultKey.exe")
+          Copy-Item "apps/desktop/src-tauri/target/release/vaultkey-desktop.exe" (Join-Path $stage "Kura.exe")
           if (Test-Path "apps/desktop/src-tauri/target/release/WebView2Loader.dll") {
             Copy-Item "apps/desktop/src-tauri/target/release/WebView2Loader.dll" (Join-Path $stage "WebView2Loader.dll")
           }
-          Set-Content -Path (Join-Path $stage ".portable") -Value "VaultKey portable mode marker - keeps encrypted vault in ./data/" -Encoding Ascii
+          Set-Content -Path (Join-Path $stage ".portable") -Value "Kura portable mode marker - keeps encrypted vault in ./data/" -Encoding Ascii
           $zipDir = "apps/desktop/src-tauri/target/release/bundle/portable"
           New-Item -ItemType Directory -Force -Path $zipDir | Out-Null
-          Compress-Archive -Path $stage -DestinationPath (Join-Path $zipDir "VaultKey_0.1.0_x64-portable.zip") -Force
+          Compress-Archive -Path $stage -DestinationPath (Join-Path $zipDir "Kura_0.1.0_x64-portable.zip") -Force
 
       - name: Upload Windows installers
         uses: actions/upload-artifact@v4
         with:
-          name: vaultkey-windows-installers
+          name: kura-windows-installers
           path: |
             apps/desktop/src-tauri/target/release/bundle/msi/*.msi
             apps/desktop/src-tauri/target/release/bundle/nsis/*.exe

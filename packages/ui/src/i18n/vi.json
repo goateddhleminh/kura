@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "VaultKey",
+    "name": "Kura",
     "tagline": "Trình quản lý mật khẩu zero-knowledge",
     "loading": "Đang tải…",
     "online": "Trực tuyến",
@@ -88,8 +88,8 @@
     }
   },
   "emergencyKit": {
-    "title": "Bộ công cụ khẩn cấp VaultKey",
-    "subtitle": "Hãy lưu Khóa khôi phục trước khi tiếp tục. Khóa này giúp mở két nếu bạn quên mật khẩu chính — VaultKey không thể khôi phục hộ bạn.",
+    "title": "Bộ công cụ khẩn cấp Kura",
+    "subtitle": "Hãy lưu Khóa khôi phục trước khi tiếp tục. Khóa này giúp mở két nếu bạn quên mật khẩu chính — Kura không thể khôi phục hộ bạn.",
     "emailLabel": "Tài khoản",
     "createdAtLabel": "Ngày tạo",
     "recoveryKeyLabel": "Khóa khôi phục 128-bit",
@@ -97,7 +97,7 @@
     "copyRecoveryKey": "Sao chép Khóa khôi phục",
     "acknowledgeCheckbox": "Tôi đã tải xuống hoặc lưu trữ an toàn Khóa khôi phục.",
     "finishSetup": "Vào két của tôi",
-    "pdfTitle": "VaultKey Emergency Kit",
+    "pdfTitle": "Kura Emergency Kit",
     "pdfSubtitle": "Tai lieu khoi phuc tai khoan Zero-Knowledge — Luu tru ngoai tuyen an toan",
     "pdfInstructionsTitle": "Huong dan khoi phuc",
     "pdfInstruction1": "1. Cat giu tai lieu nay o noi an toan ngoai tuyen (ket sat hoac o dia ma hoa).",
@@ -251,7 +251,7 @@
     "langVi": "Tiếng Việt",
     "defaultGeneratorLabel": "Tùy chọn tạo mật khẩu mặc định",
     "screenCaptureLabel": "Chống chụp màn hình (Desktop)",
-    "screenCaptureDescription": "Ngăn hệ điều hành chụp ảnh hoặc quay màn hình cửa sổ VaultKey.",
+    "screenCaptureDescription": "Ngăn hệ điều hành chụp ảnh hoặc quay màn hình cửa sổ Kura.",
     "biometricsLabel": "Mở khóa nhanh Windows Hello",
     "biometricsDescription": "Yêu cầu mật khẩu chính khi khởi động lại hoặc sau 7 ngày.",
     "emergencyKitSection": "Bộ công cụ khẩn cấp",
@@ -353,7 +353,7 @@
     "webauthnRemoved": "Đã xóa khóa bảo mật."
   },
   "sessions": {
-    "description": "Các thiết bị đang đăng nhập vào tài khoản VaultKey của bạn. Thu hồi phiên sẽ vô hiệu hóa ngay token truy cập và làm mới.",
+    "description": "Các thiết bị đang đăng nhập vào tài khoản Kura của bạn. Thu hồi phiên sẽ vô hiệu hóa ngay token truy cập và làm mới.",
     "refresh": "Làm mới danh sách",
     "revokeAllOthers": "Thu hồi mọi phiên khác",
     "currentBadge": "Hiện tại",
@@ -377,7 +377,7 @@
       "onepassword_csv": "1Password CSV",
       "onepassword_1pux": "1Password Archive (.1pux)",
       "lastpass": "LastPass CSV",
-      "vaultkey_json": "VaultKey JSON đã mã hóa (.vaultkey.json)"
+      "vaultkey_json": "Kura JSON đã mã hóa (.vaultkey.json)"
     },
     "fileLabel": "Tải tệp lên (.csv, .json, .1pux)",
     "dropzoneTitle": "Kéo thả tệp vào đây hoặc nhấn để chọn tệp",

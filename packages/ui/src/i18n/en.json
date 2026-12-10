@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "VaultKey",
+    "name": "Kura",
     "tagline": "Zero-knowledge password manager",
     "loading": "Loading…",
     "online": "Online",
@@ -43,7 +43,7 @@
     "signingIn": "Deriving keys & signing in…",
     "createAccount": "Create account",
     "creatingAccount": "Generating keys & creating vault…",
-    "switchToSignUp": "New to VaultKey? Create an account",
+    "switchToSignUp": "New to Kura? Create an account",
     "switchToSignIn": "Already have an account? Sign in",
     "mfaTitle": "Two-factor verification",
     "mfaSubtitle": "Complete an additional verification step to sign in.",
@@ -88,8 +88,8 @@
     }
   },
   "emergencyKit": {
-    "title": "VaultKey Emergency Kit",
-    "subtitle": "Save your Recovery Key before continuing. It can unwrap your vault if you forget your master password — VaultKey cannot recover it for you.",
+    "title": "Kura Emergency Kit",
+    "subtitle": "Save your Recovery Key before continuing. It can unwrap your vault if you forget your master password — Kura cannot recover it for you.",
     "emailLabel": "Account",
     "createdAtLabel": "Generated",
     "recoveryKeyLabel": "128-bit Recovery Key",
@@ -97,11 +97,11 @@
     "copyRecoveryKey": "Copy Recovery Key",
     "acknowledgeCheckbox": "I have downloaded or safely stored my Recovery Key.",
     "finishSetup": "Enter my vault",
-    "pdfTitle": "VaultKey Emergency Kit",
+    "pdfTitle": "Kura Emergency Kit",
     "pdfSubtitle": "Zero-Knowledge Account Recovery Document — Store Offline Safely",
     "pdfInstructionsTitle": "Recovery Instructions",
     "pdfInstruction1": "1. Keep this document in a secure offline location (e.g., locked safe or encrypted drive).",
-    "pdfInstruction2": "2. Never share your Master Password or Recovery Key; VaultKey staff will never ask for them.",
+    "pdfInstruction2": "2. Never share your Master Password or Recovery Key; Kura staff will never ask for them.",
     "pdfInstruction3": "3. Your Recovery Key remains valid even if you change your Master Password later.",
     "pdfInstruction4": "4. Use the 'Unlock with Recovery Key' option on the lock screen if you lose access."
   },
@@ -251,7 +251,7 @@
     "langVi": "Tiếng Việt",
     "defaultGeneratorLabel": "Default password generator",
     "screenCaptureLabel": "Prevent screen capture (Desktop)",
-    "screenCaptureDescription": "Blocks OS screenshots and screen recording of the VaultKey window.",
+    "screenCaptureDescription": "Blocks OS screenshots and screen recording of the Kura window.",
     "biometricsLabel": "Windows Hello quick-unlock",
     "biometricsDescription": "Requires Master Password on cold start or after 7 days.",
     "emergencyKitSection": "Emergency Kit",
@@ -353,7 +353,7 @@
     "webauthnRemoved": "Security key removed."
   },
   "sessions": {
-    "description": "Devices currently signed in to your VaultKey account. Revoking a session immediately invalidates its access and refresh tokens.",
+    "description": "Devices currently signed in to your Kura account. Revoking a session immediately invalidates its access and refresh tokens.",
     "refresh": "Refresh sessions",
     "revokeAllOthers": "Revoke all other sessions",
     "currentBadge": "Current",
@@ -377,7 +377,7 @@
       "onepassword_csv": "1Password CSV",
       "onepassword_1pux": "1Password Archive (.1pux)",
       "lastpass": "LastPass CSV",
-      "vaultkey_json": "VaultKey Encrypted JSON (.vaultkey.json)"
+      "vaultkey_json": "Kura Encrypted JSON (.vaultkey.json)"
     },
     "fileLabel": "Upload file (.csv, .json, .1pux)",
     "dropzoneTitle": "Drop your export file here, or click to browse",

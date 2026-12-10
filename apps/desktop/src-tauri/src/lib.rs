@@ -187,7 +187,7 @@ fn hello_quick_unlock(
     hello: State<'_, HelloState>,
     prompt: Option<String>,
 ) -> Result<Vec<u8>, String> {
-    let prompt_text = prompt.unwrap_or_else(|| "Unlock your VaultKey vault".to_string());
+    let prompt_text = prompt.unwrap_or_else(|| "Unlock your Kura vault".to_string());
     let vk = hello.quick_unlock(
         &db,
         &secrets,
@@ -265,7 +265,7 @@ fn clipboard_clear_if_unchanged(expected_digest: String) -> Result<bool, String>
 fn get_device_info() -> serde_json::Value {
     let hostname = std::env::var("COMPUTERNAME").unwrap_or_else(|_| "Windows Desktop".to_string());
     serde_json::json!({
-        "deviceName": format!("VaultKey Desktop ({hostname})"),
+        "deviceName": format!("Kura Desktop ({hostname})"),
         "platformName": std::env::consts::OS,
     })
 }

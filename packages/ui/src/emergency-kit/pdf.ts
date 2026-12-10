@@ -98,5 +98,5 @@ export function buildEmergencyKitPdfDoc(input: EmergencyKitPdfInput): jsPDF {
 export function downloadEmergencyKitPdf(input: EmergencyKitPdfInput): void {
   const doc = buildEmergencyKitPdfDoc(input);
   const safeEmail = input.email.replace(/[^a-zA-Z0-9._-]/g, "_");
-  doc.save(`VaultKey-Emergency-Kit-${safeEmail}.pdf`);
+  doc.save(`Kura-Emergency-Kit-${safeEmail}.pdf`);
 }

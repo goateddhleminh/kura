@@ -410,7 +410,7 @@ export function ItemEditor({
                             <p className="text-xs font-semibold text-white">
                               {locale === "vi"
                                 ? `Liên kết tới tài khoản ${methodMeta.shortLabel} trong kho`
-                                : `Link to your ${methodMeta.shortLabel} account in VaultKey`}
+                                : `Link to your ${methodMeta.shortLabel} account in Kura`}
                             </p>
                             <p className="mt-0.5 text-[11.5px] text-white/65">
                               {locale === "vi"

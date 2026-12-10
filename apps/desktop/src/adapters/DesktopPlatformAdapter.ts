@@ -248,7 +248,7 @@ export class DesktopBiometricsAdapter implements BiometricsAdapter {
   public async unlock(): Promise<Uint8Array | null> {
     try {
       const bytes = await this.bridge.invoke<number[]>("hello_quick_unlock", {
-        prompt: "Unlock your VaultKey vault",
+        prompt: "Unlock your Kura vault",
       });
       const out = new Uint8Array(bytes);
       bytes.fill(0);
@@ -406,7 +406,7 @@ export function createDesktopPlatformAdapter(
 ): DesktopPlatformAdapter {
   return {
     clientType: "desktop",
-    deviceName: deviceInfo?.deviceName ?? "VaultKey Desktop (Windows)",
+    deviceName: deviceInfo?.deviceName ?? "Kura Desktop (Windows)",
     platformName: deviceInfo?.platformName ?? "windows",
     clipboard: new DesktopClipboardAdapter(bridge),
     storage: new DesktopSqliteStorage(bridge),
